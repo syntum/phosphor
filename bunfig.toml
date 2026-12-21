@@ -1,0 +1,218 @@
+[test]
+root = "./tests"
+preload = ["./tests/ensure-dist.ts"]
+
+[fmt]
+ignorePatterns = ["dist/**", "example/**", "*.tgz"]
+printWidth = 120
+tabWidth = 2
+useTabs = false
+semi = true
+singleQuote = true
+jsxSingleQuote = true
+quoteProps = "as-needed"
+trailingComma = "all"
+bracketSpacing = true
+bracketSameLine = false
+arrowParens = "always"
+endOfLine = "lf"
+
+[fmt.sortImports]
+newlinesBetween = true
+groups = [
+  ["builtin", "type-builtin"],
+  { newlinesBetween = false },
+  ["external", "type-external"],
+  ["subpath", "internal", "type-subpath", "type-internal"],
+  ["parent", "sibling", "index", "type-parent", "type-sibling", "type-index"],
+]
+
+[lint]
+typeAware = true
+ignorePatterns = ["dist/**", "example/**"]
+
+[lint.rules]
+# Complexity (p2g biome.json)
+"no-extra-boolean-cast" = "error"
+"no-regex-spaces" = "error"
+"no-unneeded-ternary" = "error"
+"no-useless-catch" = "error"
+"no-useless-escape" = "error"
+"typescript/no-deprecated" = "error"
+"typescript/no-empty-object-type" = "error"
+"typescript/no-unnecessary-type-constraint" = "error"
+"typescript/no-unsafe-function-type" = "error"
+"typescript/no-useless-constructor" = "error"
+"typescript/no-wrapper-object-types" = "error"
+
+# Correctness (p2g biome.json)
+"constructor-super" = "error"
+"for-direction" = "error"
+"no-case-declarations" = "error"
+"no-const-assign" = "error"
+"no-constant-condition" = "error"
+"no-empty-character-class" = "error"
+"no-empty-pattern" = "error"
+"no-loss-of-precision" = "error"
+"no-new-native-nonconstructor" = "error"
+"no-nonoctal-decimal-escape" = "error"
+"no-obj-calls" = "error"
+"no-self-assign" = "error"
+"no-setter-return" = "error"
+"no-unreachable" = "error"
+"no-unsafe-finally" = "error"
+"no-unsafe-optional-chaining" = "error"
+"no-unused-labels" = "error"
+"no-unused-private-class-members" = "error"
+"react/exhaustive-deps" = "off"
+"react/no-children-prop" = "off"
+"react/rules-of-hooks" = "error"
+"require-yield" = "error"
+"typescript/no-unused-vars" = [
+  "error",
+  { argsIgnorePattern = "^_", varsIgnorePattern = "^_", caughtErrorsIgnorePattern = "^_", destructuredArrayIgnorePattern = "^_", ignoreRestSiblings = true },
+]
+"use-isnan" = "error"
+"valid-typeof" = "error"
+
+# Suspicious (p2g biome.json)
+"eqeqeq" = ["error", "smart"]
+"getter-return" = "error"
+"no-async-promise-executor" = "error"
+"no-class-assign" = "error"
+"no-compare-neg-zero" = "error"
+"no-console" = ["warn", { allow = ["error", "warn", "info"] }]
+"no-control-regex" = "error"
+"no-debugger" = "error"
+"no-dupe-class-members" = "error"
+"no-dupe-else-if" = "error"
+"no-dupe-keys" = "error"
+"no-duplicate-case" = "error"
+"no-empty" = "error"
+"no-ex-assign" = "error"
+"no-fallthrough" = "error"
+"no-func-assign" = "error"
+"no-global-assign" = "error"
+"no-import-assign" = "error"
+"no-irregular-whitespace" = "error"
+"no-misleading-character-class" = "error"
+"no-prototype-builtins" = "error"
+"no-self-compare" = "error"
+"no-shadow-restricted-names" = "error"
+"no-sparse-arrays" = "error"
+"no-unsafe-negation" = "error"
+"no-var" = "error"
+"no-with" = "error"
+"typescript/no-explicit-any" = "error"
+
+# Style, performance & repository invariants (p2g biome.json)
+"bun/no-restricted-text" = [
+  "error",
+  { patterns = [{ pattern = "\\u2014", message = "Use ASCII hyphen (-) instead of em dash (U+2014)." }] },
+]
+"curly" = "error"
+"import/consistent-type-specifier-style" = ["error", "prefer-top-level"]
+"import/no-default-export" = "error"
+"import/no-duplicates" = ["error", { "prefer-inline" = false }]
+"no-else-return" = "error"
+"no-param-reassign" = ["error", { props = false }]
+"one-var" = ["error", "never"]
+"oxc/no-accumulating-spread" = "error"
+"prefer-const" = "error"
+"prefer-exponentiation-operator" = "error"
+"prefer-template" = "error"
+"react/self-closing-comp" = "error"
+"typescript/array-type" = ["error", { default = "array" }]
+"typescript/consistent-type-definitions" = ["error", "type"]
+"typescript/consistent-type-exports" = "error"
+"typescript/consistent-type-imports" = ["error", { prefer = "type-imports", fixStyle = "separate-type-imports" }]
+"typescript/default-param-last" = "error"
+"typescript/no-import-type-side-effects" = "error"
+"typescript/no-inferrable-types" = "error"
+"typescript/no-namespace" = "error"
+"typescript/no-non-null-assertion" = "off"
+"typescript/prefer-as-const" = "error"
+"typescript/prefer-enum-initializers" = "error"
+"unicorn/prefer-array-flat-map" = "error"
+"unicorn/prefer-node-protocol" = "error"
+"unicorn/prefer-number-properties" = "error"
+
+[[lint.overrides]]
+files = ["**/*.d.ts"]
+rules = { "typescript/no-unused-vars" = "off", "typescript/no-namespace" = "off" }
+
+[[lint.overrides]]
+files = ["src/utils/**"]
+rules = { "no-restricted-imports" = [
+  "error",
+  { patterns = [
+    "../core/*",
+    "../context/*",
+    "../web/*",
+    "../native/*",
+    "#renderer",
+    "#platform-types",
+    "react",
+    "react-dom",
+    "react-native",
+    "react-native-svg",
+  ] },
+] }
+
+[[lint.overrides]]
+files = ["src/core/**"]
+rules = { "no-restricted-imports" = [
+  "error",
+  { patterns = [
+    "../context/*",
+    "../web/*",
+    "../native/*",
+    "#renderer",
+    "#platform-types",
+    "react-native",
+    "react-native-svg",
+  ] },
+] }
+
+[[lint.overrides]]
+files = ["src/context/**"]
+rules = { "no-restricted-imports" = [
+  "error",
+  { patterns = [
+    "../web/*",
+    "!../web/types.js",
+    "../native/*",
+    "#renderer",
+    "#platform-types",
+    "react-native",
+    "react-native-svg",
+  ] },
+] }
+
+[[lint.overrides]]
+files = ["src/web/**"]
+rules = { "no-restricted-imports" = [
+  "error",
+  { patterns = ["../native/*", "#renderer", "#platform-types", "react-native", "react-native-svg"] },
+] }
+
+[[lint.overrides]]
+files = ["src/native/**"]
+rules = { "no-restricted-imports" = ["error", { patterns = ["../web/*", "#renderer", "#platform-types"] }] }
+
+[[lint.overrides]]
+files = ["scripts/**"]
+rules = { "no-restricted-imports" = [
+  "error",
+  { patterns = [
+    "../src/context/*",
+    "../src/web/*",
+    "../src/native/*",
+    "#renderer",
+    "#platform-types",
+    "react",
+    "react-dom",
+    "react-native",
+    "react-native-svg",
+  ] },
+] }

@@ -1,0 +1,15 @@
+{
+  "name": "react-18",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "add:tarball": "bun add --no-save --cache-dir node_modules/.cache/tarball ../../syntum-phosphor.tgz && rm -rf node_modules/.cache/tarball",
+    "test": "node render.ts"
+  },
+  "dependencies": {
+    "react": "18.0.0",
+    "react-dom": "18.0.0"
+  },
+  "packageManager": "bun@1.5.0"
+}

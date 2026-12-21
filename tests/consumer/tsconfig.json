@@ -1,0 +1,15 @@
+{
+  "files": [],
+  "include": [],
+  "references": [
+    {
+      "path": "./tsconfig.bundler.json"
+    },
+    {
+      "path": "./tsconfig.nodenext.json"
+    },
+    {
+      "path": "./tsconfig.rn-bundler.json"
+    }
+  ]
+}

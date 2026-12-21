@@ -1,0 +1,314 @@
+{
+  "name": "@syntum/phosphor",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "license": "MIT",
+  "description": "Universal Phosphor icons for React (Web, SSR, RSC) and React Native with six weights and single-icon subpaths.",
+  "sideEffects": false,
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "react-native": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      },
+      "default": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./ssr": {
+      "import": {
+        "types": "./dist/esm/ssr/index.d.ts",
+        "default": "./dist/esm/ssr/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/ssr/index.d.ts",
+        "default": "./dist/cjs/ssr/index.js"
+      },
+      "default": {
+        "types": "./dist/cjs/ssr/index.d.ts",
+        "default": "./dist/cjs/ssr/index.js"
+      }
+    },
+    "./lib": {
+      "import": {
+        "types": "./dist/esm/lib/index.d.ts",
+        "default": "./dist/esm/lib/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/lib/index.d.ts",
+        "default": "./dist/cjs/lib/index.js"
+      },
+      "default": {
+        "types": "./dist/cjs/lib/index.d.ts",
+        "default": "./dist/cjs/lib/index.js"
+      }
+    },
+    "./icons/*": {
+      "import": {
+        "types": "./dist/esm/icons/*.d.ts",
+        "default": "./dist/esm/icons/*.js"
+      },
+      "require": {
+        "types": "./dist/cjs/icons/*.d.ts",
+        "default": "./dist/cjs/icons/*.js"
+      },
+      "default": {
+        "types": "./dist/cjs/icons/*.d.ts",
+        "default": "./dist/cjs/icons/*.js"
+      }
+    },
+    "./regular": {
+      "import": {
+        "types": "./dist/esm/regular/index.d.ts",
+        "default": "./dist/esm/regular/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/regular/index.d.ts",
+        "default": "./dist/cjs/regular/index.js"
+      },
+      "default": {
+        "types": "./dist/cjs/regular/index.d.ts",
+        "default": "./dist/cjs/regular/index.js"
+      }
+    },
+    "./regular/*": {
+      "import": {
+        "types": "./dist/esm/regular/*.d.ts",
+        "default": "./dist/esm/regular/*.js"
+      },
+      "require": {
+        "types": "./dist/cjs/regular/*.d.ts",
+        "default": "./dist/cjs/regular/*.js"
+      },
+      "default": {
+        "types": "./dist/cjs/regular/*.d.ts",
+        "default": "./dist/cjs/regular/*.js"
+      }
+    },
+    "./thin": {
+      "import": {
+        "types": "./dist/esm/thin/index.d.ts",
+        "default": "./dist/esm/thin/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/thin/index.d.ts",
+        "default": "./dist/cjs/thin/index.js"
+      },
+      "default": {
+        "types": "./dist/cjs/thin/index.d.ts",
+        "default": "./dist/cjs/thin/index.js"
+      }
+    },
+    "./thin/*": {
+      "import": {
+        "types": "./dist/esm/thin/*.d.ts",
+        "default": "./dist/esm/thin/*.js"
+      },
+      "require": {
+        "types": "./dist/cjs/thin/*.d.ts",
+        "default": "./dist/cjs/thin/*.js"
+      },
+      "default": {
+        "types": "./dist/cjs/thin/*.d.ts",
+        "default": "./dist/cjs/thin/*.js"
+      }
+    },
+    "./light": {
+      "import": {
+        "types": "./dist/esm/light/index.d.ts",
+        "default": "./dist/esm/light/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/light/index.d.ts",
+        "default": "./dist/cjs/light/index.js"
+      },
+      "default": {
+        "types": "./dist/cjs/light/index.d.ts",
+        "default": "./dist/cjs/light/index.js"
+      }
+    },
+    "./light/*": {
+      "import": {
+        "types": "./dist/esm/light/*.d.ts",
+        "default": "./dist/esm/light/*.js"
+      },
+      "require": {
+        "types": "./dist/cjs/light/*.d.ts",
+        "default": "./dist/cjs/light/*.js"
+      },
+      "default": {
+        "types": "./dist/cjs/light/*.d.ts",
+        "default": "./dist/cjs/light/*.js"
+      }
+    },
+    "./bold": {
+      "import": {
+        "types": "./dist/esm/bold/index.d.ts",
+        "default": "./dist/esm/bold/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/bold/index.d.ts",
+        "default": "./dist/cjs/bold/index.js"
+      },
+      "default": {
+        "types": "./dist/cjs/bold/index.d.ts",
+        "default": "./dist/cjs/bold/index.js"
+      }
+    },
+    "./bold/*": {
+      "import": {
+        "types": "./dist/esm/bold/*.d.ts",
+        "default": "./dist/esm/bold/*.js"
+      },
+      "require": {
+        "types": "./dist/cjs/bold/*.d.ts",
+        "default": "./dist/cjs/bold/*.js"
+      },
+      "default": {
+        "types": "./dist/cjs/bold/*.d.ts",
+        "default": "./dist/cjs/bold/*.js"
+      }
+    },
+    "./fill": {
+      "import": {
+        "types": "./dist/esm/fill/index.d.ts",
+        "default": "./dist/esm/fill/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/fill/index.d.ts",
+        "default": "./dist/cjs/fill/index.js"
+      },
+      "default": {
+        "types": "./dist/cjs/fill/index.d.ts",
+        "default": "./dist/cjs/fill/index.js"
+      }
+    },
+    "./fill/*": {
+      "import": {
+        "types": "./dist/esm/fill/*.d.ts",
+        "default": "./dist/esm/fill/*.js"
+      },
+      "require": {
+        "types": "./dist/cjs/fill/*.d.ts",
+        "default": "./dist/cjs/fill/*.js"
+      },
+      "default": {
+        "types": "./dist/cjs/fill/*.d.ts",
+        "default": "./dist/cjs/fill/*.js"
+      }
+    },
+    "./duotone": {
+      "import": {
+        "types": "./dist/esm/duotone/index.d.ts",
+        "default": "./dist/esm/duotone/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/duotone/index.d.ts",
+        "default": "./dist/cjs/duotone/index.js"
+      },
+      "default": {
+        "types": "./dist/cjs/duotone/index.d.ts",
+        "default": "./dist/cjs/duotone/index.js"
+      }
+    },
+    "./duotone/*": {
+      "import": {
+        "types": "./dist/esm/duotone/*.d.ts",
+        "default": "./dist/esm/duotone/*.js"
+      },
+      "require": {
+        "types": "./dist/cjs/duotone/*.d.ts",
+        "default": "./dist/cjs/duotone/*.js"
+      },
+      "default": {
+        "types": "./dist/cjs/duotone/*.d.ts",
+        "default": "./dist/cjs/duotone/*.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "compilerOptions": {
+    "strict": true,
+    "jsx": "react-jsx"
+  },
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "check": "bun run fmt:check && bun run lint && bun run typecheck",
+    "check:fix": "bun run fmt && bun run lint:fix && bun run fmt",
+    "typecheck": "bun --no-script check && bun --no-script check -p tests/consumer/tsconfig.bundler.json && bun --no-script check -p tests/consumer/tsconfig.node16-esm.json && bun --no-script check -p tests/consumer/tsconfig.node16-cjs.json && bun --no-script check -p tests/consumer/tsconfig.nodenext.json && bun --no-script check -p tests/consumer/tsconfig.rn-bundler.json && bun --no-script check -p tests/consumer/tsconfig.rn-node16.json",
+    "lint": "bun --no-script lint --max-warnings=0",
+    "lint:fix": "bun --no-script lint --fix",
+    "fmt": "bun --no-script fmt",
+    "fmt:check": "bun --no-script fmt --check",
+    "test": "bun test tests/",
+    "rename-package": "bun scripts/package.ts",
+    "prepack": "bun run build",
+    "pack:example": "bun run build && bun pm pack --ignore-scripts --quiet --filename syntum-phosphor.tgz"
+  },
+  "devDependencies": {
+    "@phosphor-icons/core": "2.1.1",
+    "@types/bun": "1.5.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-native": "0.89.1",
+    "react-native-svg": "15.16.2",
+    "test-renderer": "1.3.4"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "react-native": ">=0.79.0",
+    "react-native-svg": ">=15.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react-native": {
+      "optional": true
+    },
+    "react-native-svg": {
+      "optional": true
+    }
+  },
+  "homepage": "https://github.com/syntum/phosphor#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/syntum/phosphor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/syntum/phosphor/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "phosphor",
+    "phosphor-icons",
+    "icons",
+    "svg",
+    "react",
+    "react-native",
+    "expo",
+    "nextjs",
+    "rsc",
+    "ssr",
+    "universal",
+    "syntum"
+  ],
+  "packageManager": "bun@1.5.0"
+}

@@ -1,0 +1,64 @@
+[test]
+preload = ["./__tests__/test-setup.ts"]
+
+[fmt]
+ignorePatterns = ["dist-export/**", "node_modules/**"]
+printWidth = 120
+tabWidth = 2
+useTabs = false
+semi = true
+singleQuote = true
+jsxSingleQuote = true
+quoteProps = "as-needed"
+trailingComma = "all"
+bracketSpacing = true
+bracketSameLine = false
+arrowParens = "always"
+endOfLine = "lf"
+
+[fmt.sortImports]
+newlinesBetween = true
+groups = [
+  ["builtin", "type-builtin"],
+  { newlinesBetween = false },
+  ["external", "type-external"],
+  ["subpath", "internal", "type-subpath", "type-internal"],
+  ["parent", "sibling", "index", "type-parent", "type-sibling", "type-index"],
+]
+
+[lint]
+typeAware = true
+ignorePatterns = ["dist-export/**", "node_modules/**"]
+
+[lint.rules]
+"bun/no-restricted-text" = [
+  "error",
+  { patterns = [{ pattern = "\\u2014", message = "Use ASCII hyphen (-) instead of em dash (U+2014)." }] },
+]
+"curly" = "error"
+"eqeqeq" = ["error", "smart"]
+"import/consistent-type-specifier-style" = ["error", "prefer-top-level"]
+"import/no-default-export" = "error"
+"import/no-duplicates" = ["error", { "prefer-inline" = false }]
+"no-console" = ["warn", { allow = ["error", "warn", "info"] }]
+"no-debugger" = "error"
+"no-else-return" = "error"
+"no-var" = "error"
+"one-var" = ["error", "never"]
+"prefer-const" = "error"
+"prefer-template" = "error"
+"react/rules-of-hooks" = "error"
+"react/self-closing-comp" = "error"
+"typescript/array-type" = ["error", { default = "array" }]
+"typescript/consistent-type-definitions" = ["error", "type"]
+"typescript/consistent-type-exports" = "error"
+"typescript/consistent-type-imports" = ["error", { prefer = "type-imports", fixStyle = "separate-type-imports" }]
+"typescript/no-deprecated" = "error"
+"typescript/no-explicit-any" = "error"
+"typescript/no-import-type-side-effects" = "error"
+"typescript/no-unused-vars" = [
+  "error",
+  { argsIgnorePattern = "^_", varsIgnorePattern = "^_", caughtErrorsIgnorePattern = "^_", destructuredArrayIgnorePattern = "^_", ignoreRestSiblings = true },
+]
+"unicorn/prefer-array-flat-map" = "error"
+"unicorn/prefer-node-protocol" = "error"
