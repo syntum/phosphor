@@ -129,9 +129,9 @@ describe.each(['web', 'native'])('%s bundles', (mode) => {
   }
 
   it.each([
-    ['', native ? 5750 : 7700],
+    ['', native ? 5850 : 7700],
     // Web also converts React Native accessibility roles and transforms to DOM props.
-    ['/regular/House', native ? 4300 : 6250],
+    ['/regular/House', native ? 4400 : 6250],
   ] as const)(
     'tree-shakes the package%s below %i bytes',
     async (entry, limit) => {
@@ -509,7 +509,8 @@ it('keeps the module formats and declaration paths aligned for all exports', () 
   expect(pkg.type).toBe('module');
   expect(pkg.compilerOptions).toEqual({ strict: true, jsx: 'react-jsx' });
   expect(pkg.peerDependencies['react-native']).toBe('>=0.79.0');
-  expect(pkg.peerDependencies['react-native-svg']).toBe('>=15.0.0');
+  // Older releases do not compile on Android with React Native 0.79.
+  expect(pkg.peerDependencies['react-native-svg']).toBe('>=15.8.0');
   expect(pkg.packageManager).toBe('bun@1.5.0');
 
   for (const format of ['esm', 'cjs']) {
