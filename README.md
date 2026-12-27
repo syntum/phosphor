@@ -1,6 +1,24 @@
 # @syntum/phosphor
 
-1,512 [Phosphor icons](https://phosphoricons.com/) (`@phosphor-icons/core` v2.1.1) for React, server rendering, React Server Components and React Native. Each icon comes in six weights and forwards its ref to the underlying SVG.
+[![npm version](https://img.shields.io/npm/v/%40syntum%2Fphosphor?color=192824&label=npm)](https://www.npmjs.com/package/@syntum/phosphor)
+[![CI](https://img.shields.io/github/actions/workflow/status/syntum/phosphor/ci.yml?branch=main&label=CI)](https://github.com/syntum/phosphor/actions/workflows/ci.yml)
+[![Provenance](https://img.shields.io/badge/SLSA-provenance-166534)](https://www.npmjs.com/package/@syntum/phosphor#provenance)
+[![License: MIT](https://img.shields.io/npm/l/%40syntum%2Fphosphor?color=586962)](./LICENSE)
+
+1,512 universal [Phosphor icons](https://phosphoricons.com/) (`@phosphor-icons/core` v2.1.1) for React Web, server rendering, React Server Components and React Native. Each icon comes in six weights and forwards its ref to the underlying SVG.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/syntum/phosphor/main/.github/hero-dark.svg">
+  <img alt="Phosphor icon weights preview for React and React Native" src="https://raw.githubusercontent.com/syntum/phosphor/main/.github/hero-light.svg" width="100%">
+</picture>
+
+## Why `@syntum/phosphor`?
+
+- **One package, native renderers:** emits clean inline `<svg>` on Web, SSR and RSC (no React Native dependencies installed on Web) and `react-native-svg` on iOS and Android via `#renderer` and `#platform-types` conditions.
+- **Small bundles & Metro subpaths:** `< 7.7 KB` minified (`3.3 KB` gzip) on Web and `< 5.8 KB` (`2.6 KB` gzip) on Native from the root barrel (`"sideEffects": false`). A fixed-weight subpath such as `@syntum/phosphor/regular/House` drops that to `< 6.1 KB` Web and `< 4.3 KB` Native, and subpath imports in Metro load ~15 modules instead of ~3,000.
+- **RSC, SSR & Jest ready:** works in Next.js Server Components without `"use client"` wrappers, and `require('@syntum/phosphor')` loads icons on demand through lazy CommonJS property getters.
+- **Two-tone duotone & shared props:** customize `duotoneColor` and `duotoneOpacity` independently, and share `IconContext`, `mirrored`, `onPress`, `testID` and `alt` across Web and React Native.
+- **`react-native-svg` fixes built in:** draws `style` opacity once (`0.5` instead of `0.25`), including under `useNativeDriver` animations; merges provider and icon `style` arrays without doubling `transform`; and maps `aria-label`, `aria-labelledby` and `aria-hidden` to native accessibility props.
 
 ## React and Vite
 
@@ -48,7 +66,7 @@ In the React Server Components runtime, context APIs may be unavailable. In that
 
 ## React Native
 
-Use React 18+, React Native 0.79+ and `react-native-svg` 15+. In Expo, let the Expo CLI choose the SVG version for your SDK.
+Use React 18+, React Native 0.79+ and `react-native-svg` 15.8+. In Expo, let the Expo CLI choose the SVG version for your SDK.
 
 ```sh
 bun add @syntum/phosphor
@@ -114,9 +132,12 @@ Replace `House` with any icon name and `regular` with any weight. Fixed imports 
 | `alt`, `accessibilityLabel`, `aria-label` | Accessible name. Local labels win over all provider labels.                                    |
 | `title`                                   | Web SVG title or fallback native accessible name                                               |
 
-Pass standard SVG props on Web and `react-native-svg` props on native. On Web, an unlabeled icon is hidden from assistive technology by default. A label, title or `aria-labelledby` gives a visible icon the image role unless you supply a role. Explicit `aria-hidden={false}` is preserved. Shared components can use `testID` and `onPress`, which map to `data-testid` and `onClick` on Web. On Web, `disabled` removes that click handler whether it was passed as `onPress` or `onClick`. The click still bubbles and other event handlers stay active. A local alias takes precedence over a provider value. On native, `style` width and height count as local dimensions: they yield to local `size`, `width` and `height` and take precedence over provider dimensions. On native, an opacity in `style` is handed to `react-native-svg` as its `opacity` prop, because `react-native-svg` applies a style opacity twice. The icon draws it once, as on Web, also when the native driver animates it. Web maps the native roles `image`, `imagebutton`, `togglebutton`, `header` and `tabbar` to `img`, `button`, `button`, `heading` and `tablist`.
+Pass standard SVG props on Web and `react-native-svg` props on native. A local alias always takes precedence over a provider value.
 
-Use `alt=""` or `title=""` to mark an icon as decorative and suppress an inherited accessible name. On Web, `accessible={false}` hides a labeled icon from assistive technology by default.
+- **Web accessibility:** an unlabeled icon is hidden from assistive technology by default. A label, title or `aria-labelledby` gives a visible icon the `img` role unless you supply a role. Explicit `aria-hidden={false}` is preserved, and `accessible={false}` hides a labeled icon by default.
+- **Decorative override:** pass `alt=""` or `title=""` to mark an icon as decorative and suppress an inherited accessible name.
+- **Cross-platform interaction & roles:** shared components can use `testID` and `onPress`, which map to `data-testid` and `onClick` on Web. On Web, `disabled` removes that click handler (whether passed as `onPress` or `onClick`) while letting the click bubble and keeping other event handlers active. Web maps native roles `image`, `imagebutton`, `togglebutton`, `header` and `tabbar` to `img`, `button`, `button`, `heading` and `tablist`.
+- **Native `style` dimensions & opacity:** on native, `style` width and height count as local dimensions (yielding to local `size`, `width` and `height`, and outranking provider dimensions). An opacity in `style` is forwarded to `react-native-svg` as its `opacity` prop so it is drawn once instead of twice, including when animated by the native driver. As with CSS on Web, `style` opacity takes precedence over the `opacity` prop, except that a local prop still replaces a provider's style.
 
 ## Context and duotone
 
