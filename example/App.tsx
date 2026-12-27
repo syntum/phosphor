@@ -223,7 +223,7 @@ export function App() {
           <Text style={styles.platform}>React Native</Text>
           <View style={styles.spacer} />
           {!narrow && <Text style={styles.package}>@syntum/phosphor</Text>}
-          {width >= 370 && <Text style={styles.version}>v1.0.0</Text>}
+          {width >= 370 && <Text style={styles.version}>v1.0.1</Text>}
         </View>
         <WeightGrid />
         <View style={[styles.group, !narrow && styles.row]}>
