@@ -4,6 +4,9 @@
   "exclude": ["node_modules", "dist-export"],
   "compilerOptions": {
     "strict": true,
-    "types": ["bun"]
+    "types": ["bun"],
+    "paths": {
+      "@/*": ["./*"]
+    }
   }
 }

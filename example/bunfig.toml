@@ -1,5 +1,6 @@
 [test]
-preload = ["./__tests__/test-setup.ts"]
+root = "./tests"
+preload = ["./tests/setup.ts"]
 
 [fmt]
 ignorePatterns = ["dist-export/**", "node_modules/**"]

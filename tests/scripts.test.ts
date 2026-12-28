@@ -127,7 +127,7 @@ it('renames the context symbol and optional Expo references through the script e
 
   try {
     mkdirSync(join(root, 'tests/consumer'), { recursive: true });
-    mkdirSync(join(root, 'example/__tests__'), { recursive: true });
+    mkdirSync(join(root, 'example/tests'), { recursive: true });
     mkdirSync(join(root, 'example/components/cards'), { recursive: true });
     mkdirSync(join(root, 'example/node_modules/dependency'), { recursive: true });
     mkdirSync(join(root, 'example/dist-export'), { recursive: true });
@@ -143,7 +143,7 @@ it('renames the context symbol and optional Expo references through the script e
       'tests/consumer/native.tsx',
       'tests/consumer/esm.mts',
       'tests/consumer/cjs.cts',
-      'example/__tests__/smoke.test.tsx',
+      'example/tests/smoke.test.tsx',
       'example/components/cards/Sample.tsx',
     ];
     const untouched = ['example/node_modules/dependency/index.ts', 'example/dist-export/bundle.js'];
@@ -202,7 +202,7 @@ it('keeps the real README tables, example template specifiers and imports format
     expect(() => renamePackage('react', root)).toThrow(/collides/);
 
     const originalSnapshots = new Map(
-      ['README.md', 'tests/consumer/web.tsx', ...exampleSources].map((path) => [
+      ['README.md', 'example/README.md', 'tests/consumer/web.tsx', ...exampleSources].map((path) => [
         path,
         readFileSync(join(root, path), 'utf8'),
       ]),
@@ -213,7 +213,9 @@ it('keeps the real README tables, example template specifiers and imports format
     const name = 'zzzz-renamed-phosphor-icons';
     execFileSync(process.execPath, [join(process.cwd(), 'scripts/package.ts'), name], { cwd: root });
     expect(readFileSync(join(root, 'README.md'), 'utf8')).toContain(`${name}/regular/House`);
-    const smokeTest = readFileSync(join(root, 'example/__tests__/smoke.test.tsx'), 'utf8');
+    expect(readFileSync(join(root, 'example/README.md'), 'utf8')).toContain(`${name}/package.json`);
+    expect(readFileSync(join(root, 'example/README.md'), 'utf8')).not.toContain(originalName);
+    const smokeTest = readFileSync(join(root, 'example/tests/smoke.test.tsx'), 'utf8');
     expect(smokeTest).toContain(`require.resolve(\`${name}\${suffix}\`)`);
 
     // Match whole module specifiers: a bare substring would also hit names contained in the temporary one.

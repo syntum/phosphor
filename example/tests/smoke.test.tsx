@@ -18,9 +18,9 @@ import type { PickerOptionProps, SolidBrush } from './types';
 const require = createRequire(import.meta.url);
 
 // Native view names that react-native-svg registers for Svg, Path and G.
-const groupTag = 'RNSVGGroup';
-const pathTag = 'RNSVGPath';
-const svgTag = 'RNSVGSvgView';
+const GROUP_TAG = 'RNSVGGroup';
+const PATH_TAG = 'RNSVGPath';
+const SVG_TAG = 'RNSVGSvgView';
 
 // react-native-svg turns every fill into a brush: type 2 follows the SVG color, type 0 is a fixed ARGB color.
 const currentColorBrush = { type: 2 };
@@ -29,24 +29,17 @@ const mirrorMatrix = [-1, 0, 0, 1, 256, 0];
 
 let renderer: Root | undefined;
 
-function solidBrush(argb: number): SolidBrush {
-  return { type: 0, payload: argb };
-}
+const solidBrush = (argb: number): SolidBrush => ({ type: 0, payload: argb });
 
-function queryType(root: TestInstance, tag: string): TestInstance[] {
-  return root.queryAll((node) => node.type === tag);
-}
+const queryType = (root: TestInstance, tag: string): TestInstance[] => root.queryAll((node) => node.type === tag);
 
-function mirrorGroups(svg: TestInstance): TestInstance[] {
-  return queryType(svg, groupTag).filter((group) => group.props.matrix !== undefined);
-}
+const mirrorGroups = (svg: TestInstance): TestInstance[] =>
+  queryType(svg, GROUP_TAG).filter((group) => group.props.matrix !== undefined);
 
 // Every opacity in the style that react-native-svg hands to its native view, the user's and its own override.
-function viewOpacities(svg: TestInstance): string[] {
-  return JSON.stringify(svg.props.style).match(/"opacity":[\d.]+/g) ?? [];
-}
+const viewOpacities = (svg: TestInstance): string[] => JSON.stringify(svg.props.style).match(/"opacity":[\d.]+/g) ?? [];
 
-function render(element: ReactElement): TestInstance {
+const render = (element: ReactElement): TestInstance => {
   const root = createRoot();
   renderer = root;
   act(() => {
@@ -54,7 +47,7 @@ function render(element: ReactElement): TestInstance {
   });
 
   return root.container;
-}
+};
 
 afterEach(() => {
   if (renderer) {
@@ -73,14 +66,14 @@ test('CommonJS resolution maps the packed root, barrels and subpaths to dist/cjs
 
 test('the showcase mounts all six weights and reports a live SVG ref', () => {
   const app = render(<App />);
-  const grid = queryType(app, svgTag);
+  const grid = queryType(app, SVG_TAG);
 
   expect(app.queryAll((node) => node.children.includes('SVG Ref: attached'))).not.toHaveLength(0);
 
   for (const name of ['House', 'Heart', 'Lightning', 'Shield check']) {
     const icons = grid.filter((svg) => String(svg.props.accessibilityLabel ?? '').startsWith(`${name} `));
     const paths = icons.map((svg) =>
-      queryType(svg, pathTag)
+      queryType(svg, PATH_TAG)
         .map((path) => String(path.props.d))
         .join(),
     );
@@ -90,12 +83,12 @@ test('the showcase mounts all six weights and reports a live SVG ref', () => {
   }
 });
 
-test('the pulse opacity reaches the native view once and never the inner group', () => {
+test('the pulse opacity reaches the native view once, never the inner group, and toggles play state', () => {
   const app = render(<App />);
-  const [heart, ...others] = queryType(app, svgTag).filter((svg) =>
+  const [heart, ...others] = queryType(app, SVG_TAG).filter((svg) =>
     JSON.stringify(svg.props.style).includes('"scale"'),
   );
-  const groups = queryType(heart, groupTag);
+  const groups = queryType(heart, GROUP_TAG);
 
   expect(others).toHaveLength(0);
   expect(viewOpacities(heart)).toEqual(['"opacity":0.55']);
@@ -105,6 +98,16 @@ test('the pulse opacity reaches the native view once and never the inner group',
   for (const group of groups) {
     expect(group.props.opacity).toBeUndefined();
   }
+
+  const pauseButton = queryType(app, 'Pressable').find((node) => node.props.accessibilityLabel === 'Pause animation');
+  expect(pauseButton).toBeDefined();
+
+  act(() => {
+    (pauseButton?.props as PickerOptionProps).onPress?.();
+  });
+
+  const playButton = queryType(app, 'Pressable').find((node) => node.props.accessibilityLabel === 'Play animation');
+  expect(playButton).toBeDefined();
 });
 
 test('an opacity from a style is drawn once, on the native view and not on the inner group', () => {
@@ -115,8 +118,8 @@ test('an opacity from a style is drawn once, on the native view and not on the i
       <HouseIcon opacity={0.4} />
     </IconContext.Provider>,
   );
-  const icons = queryType(root, svgTag);
-  const groups = icons.flatMap((svg) => queryType(svg, groupTag));
+  const icons = queryType(root, SVG_TAG);
+  const groups = icons.flatMap((svg) => queryType(svg, GROUP_TAG));
 
   // A local opacity prop replaces the provider's style, as it does on Web.
   expect(icons.map(viewOpacities)).toEqual([['"opacity":0.9'], ['"opacity":0.5'], ['"opacity":0.4']]);
@@ -158,8 +161,8 @@ test('each picker reports its selected option to native accessibility and, as ar
 test('alt labels a real SVG and the forwarded ref clears on unmount', () => {
   const ref = createRef<Svg>();
   const root = render(<HouseIcon ref={ref} alt='Home' />);
-  const [svg] = queryType(root, svgTag);
-  const [path] = queryType(svg, pathTag);
+  const [svg] = queryType(root, SVG_TAG);
+  const [path] = queryType(svg, PATH_TAG);
 
   expect(ref.current).toBeInstanceOf(Svg);
   expect(svg.props).toMatchObject({
@@ -195,12 +198,12 @@ test('default, fixed, barrel and alias imports render currentColor paths', () =>
       <ActivityIcon />
     </>,
   );
-  const icons = queryType(root, svgTag);
+  const icons = queryType(root, SVG_TAG);
 
   expect(icons).toHaveLength(4);
 
   for (const icon of icons) {
-    const [path] = queryType(icon, pathTag);
+    const [path] = queryType(icon, PATH_TAG);
     expect(path.props.d).toMatch(/^M/);
     expect(path.props.fill).toEqual(currentColorBrush);
   }
@@ -208,15 +211,15 @@ test('default, fixed, barrel and alias imports render currentColor paths', () =>
 
 test('an explicit fill recolors the primary paths', () => {
   const root = render(<HouseIcon fill='crimson' />);
-  const [path] = queryType(root, pathTag);
+  const [path] = queryType(root, PATH_TAG);
 
   expect(path.props.fill).toEqual(solidBrush(0xffdc143c));
 });
 
 test('fixed duotone colors only the secondary layer', () => {
   const root = render(<SparkleIcon color='#b45309' duotoneColor='#f59e0b' duotoneOpacity={0.45} />);
-  const [svg] = queryType(root, svgTag);
-  const paths = queryType(svg, pathTag);
+  const [svg] = queryType(root, SVG_TAG);
+  const paths = queryType(svg, PATH_TAG);
 
   expect(svg.props.color).toBe('#b45309');
   expect(paths).toHaveLength(2);
@@ -233,14 +236,14 @@ test('the SVG rotation and inner mirror transform coexist', () => {
       <PaperPlaneRightIcon mirrored style={style} />
     </>,
   );
-  const [normal, mirrored] = queryType(root, svgTag);
+  const [normal, mirrored] = queryType(root, SVG_TAG);
   const [mirror, ...extraMirrors] = mirrorGroups(mirrored);
 
   expect(mirrorGroups(normal)).toHaveLength(0);
   expect(JSON.stringify(mirrored.props.style)).toContain('-25deg');
   expect(extraMirrors).toHaveLength(0);
   expect(mirror.props.matrix).toEqual(mirrorMatrix);
-  expect(queryType(mirror, pathTag)[0].props.d).toEqual(queryType(normal, pathTag)[0].props.d);
+  expect(queryType(mirror, PATH_TAG)[0].props.d).toEqual(queryType(normal, PATH_TAG)[0].props.d);
 });
 
 test('context propagates size and duotone styling while explicit props win', () => {
@@ -259,8 +262,8 @@ test('context propagates size and duotone styling while explicit props win', () 
       <FilledHeartIcon />
     </IconContext.Provider>,
   );
-  const [inherited, override, fixed] = queryType(root, svgTag);
-  const inheritedPaths = queryType(inherited, pathTag);
+  const [inherited, override, fixed] = queryType(root, SVG_TAG);
+  const inheritedPaths = queryType(inherited, PATH_TAG);
 
   expect(inherited.props).toMatchObject({ bbWidth: 32, bbHeight: 32, color: '#0f766e' });
   expect(inheritedPaths).toHaveLength(2);
@@ -268,8 +271,8 @@ test('context propagates size and duotone styling while explicit props win', () 
   expect(inheritedPaths[0].props.opacity).toBe(0.3);
   expect(inheritedPaths[1].props.fill).toEqual(currentColorBrush);
   expect(override.props).toMatchObject({ bbWidth: 32, bbHeight: 32, color: '#be123c' });
-  expect(queryType(override, pathTag)[0].props.fill).toEqual(currentColorBrush);
-  expect(queryType(override, pathTag)[0].props.d).toBe(queryType(fixed, pathTag)[0].props.d);
+  expect(queryType(override, PATH_TAG)[0].props.fill).toEqual(currentColorBrush);
+  expect(queryType(override, PATH_TAG)[0].props.d).toBe(queryType(fixed, PATH_TAG)[0].props.d);
 });
 
 test('local style outranks provider size and a merged style array transforms the view once', () => {
@@ -279,7 +282,7 @@ test('local style outranks provider size and a merged style array transforms the
       <HouseIcon style={[{ margin: 2 }, { transform: [{ rotate: '180deg' }] }]} />
     </IconContext.Provider>,
   );
-  const [sized, rotated] = queryType(root, svgTag);
+  const [sized, rotated] = queryType(root, SVG_TAG);
 
   expect(sized.props).toMatchObject({ bbWidth: 48, bbHeight: 36 });
   expect(rotated.props).toMatchObject({ bbWidth: 32, bbHeight: 32 });
@@ -296,7 +299,7 @@ test('style dimensions and ARIA props map to real RNSVGSvgView properties', () =
       <HouseIcon aria-labelledby='caption' />
     </IconContext.Provider>,
   );
-  const [sized, hidden, labelled] = queryType(root, svgTag);
+  const [sized, hidden, labelled] = queryType(root, SVG_TAG);
 
   expect(sized.props).toMatchObject({ bbWidth: 48, bbHeight: 36 });
   expect(hidden.props).toMatchObject({

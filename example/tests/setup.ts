@@ -11,15 +11,9 @@ const require = createRequire(import.meta.url);
 // React Native's own color parser, installed with react-native.
 const normalizeColor = require('@react-native/normalize-colors') as ColorNormalizer;
 
-function StatusBar(props: HostProps) {
-  return createElement('ExpoStatusBar', props);
-}
+const StatusBar = (props: HostProps) => createElement('ExpoStatusBar', props);
 
-function createHost(tag: string) {
-  return function Host(props: HostProps) {
-    return createElement(tag, props, props.children);
-  };
-}
+const createHost = (tag: string) => (props: HostProps) => createElement(tag, props, props.children);
 
 class AnimatedValue {
   readonly value: number;

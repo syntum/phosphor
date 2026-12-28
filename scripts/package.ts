@@ -72,7 +72,9 @@ export function renamePackage(name: string, root = process.cwd()) {
     `((?:bun|pnpm|yarn)\\s+add\\s+|npm\\s+(?:install|i)\\s+|npx\\s+expo\\s+install\\s+)${escaped}(?=$|\\s)`,
     'gm',
   );
-  const optional = ['bun.lock', 'src/context/config.ts'].filter((path) => existsSync(join(root, path)));
+  const optional = ['bun.lock', 'src/context/config.ts', 'example/README.md'].filter((path) =>
+    existsSync(join(root, path)),
+  );
   const sources = [
     'README.md',
     'tests/consumer/web.tsx',
@@ -129,8 +131,13 @@ export function renamePackage(name: string, root = process.cwd()) {
     cwd: root,
   });
 
-  if (exampleUpdates.length) {
-    execFileSync(process.execPath, ['--no-script', 'fmt', ...exampleUpdates.map(({ path }) => path)], {
+  const exampleFormatted = [
+    ...optional.filter((path) => path.startsWith('example/')).map((path) => path.slice('example/'.length)),
+    ...exampleUpdates.map(({ path }) => path),
+  ];
+
+  if (exampleFormatted.length) {
+    execFileSync(process.execPath, ['--no-script', 'fmt', ...exampleFormatted], {
       cwd: exampleRoot,
     });
   }
