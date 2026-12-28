@@ -26,18 +26,19 @@ Install in a React 18+ project. Web apps only need React and the package.
 
 ```sh
 bun add @syntum/phosphor
+npm i @syntum/phosphor
+pnpm add @syntum/phosphor
+yarn add @syntum/phosphor
 ```
 
 ```tsx
 import { HouseIcon } from '@syntum/phosphor';
 
-export function HomeLink() {
-  return (
-    <a href='/' style={{ color: '#166534' }}>
-      <HouseIcon weight='bold' /> Home
-    </a>
-  );
-}
+export const HomeLink = () => (
+  <a href='/' style={{ color: '#166534' }}>
+    <HouseIcon weight='bold' /> Home
+  </a>
+);
 ```
 
 Web icons render inline `<svg>` elements. By default they inherit the text color and scale with the font size. The icon above is decorative because the link already has a visible label.
@@ -49,15 +50,13 @@ Use a direct subpath in a Next.js Server Component to load just the icon and wei
 ```tsx
 import HouseIcon from '@syntum/phosphor/regular/House';
 
-export default function Page() {
-  return (
-    <main>
-      <a href='/'>
-        <HouseIcon size={24} title='Home' />
-      </a>
-    </main>
-  );
-}
+export const Page = () => (
+  <main>
+    <a href='/'>
+      <HouseIcon size={24} title='Home' />
+    </a>
+  </main>
+);
 ```
 
 For migrations that use barrel imports, `@syntum/phosphor/ssr` re-exports the root API.
@@ -66,10 +65,16 @@ In the React Server Components runtime, context APIs may be unavailable. In that
 
 ## React Native
 
-Use React 18+, React Native 0.79+ and `react-native-svg` 15.8+. In Expo, let the Expo CLI choose the SVG version for your SDK.
+Use React 18+, React Native 0.79+ and `react-native-svg` 15.8+. In Expo, install the package and let the Expo CLI choose the SVG version for your SDK.
 
 ```sh
 bun add @syntum/phosphor
+npm i @syntum/phosphor
+pnpm add @syntum/phosphor
+yarn add @syntum/phosphor
+```
+
+```sh
 npx expo install react-native-svg
 ```
 
@@ -77,15 +82,19 @@ For a bare React Native app, install both packages, install pods for iOS and reb
 
 ```sh
 bun add @syntum/phosphor react-native-svg
+npm i @syntum/phosphor react-native-svg
+pnpm add @syntum/phosphor react-native-svg
+yarn add @syntum/phosphor react-native-svg
+```
+
+```sh
 npx pod-install
 ```
 
 ```tsx
 import HouseIcon from '@syntum/phosphor/icons/House';
 
-export function HomeIcon() {
-  return <HouseIcon size={28} color='#166534' weight='fill' alt='Home' />;
-}
+export const HomeIcon = () => <HouseIcon size={28} color='#166534' weight='fill' alt='Home' />;
 ```
 
 Use a resolver with package exports and imports enabled. Native builds select the `react-native` condition.
@@ -142,17 +151,14 @@ Pass standard SVG props on Web and `react-native-svg` props on native. A local a
 ## Context and duotone
 
 ```tsx
-import HeartIcon from '@syntum/phosphor/icons/Heart';
-import { IconContext } from '@syntum/phosphor/lib';
+import { HeartIcon, IconContext } from '@syntum/phosphor';
 
-export function Favorites() {
-  return (
-    <IconContext.Provider value={{ size: 28, weight: 'duotone', color: '#be123c' }}>
-      <HeartIcon alt='Saved' duotoneColor='#fb7185' duotoneOpacity={0.6} />
-      <HeartIcon alt='Pinned' weight='fill' />
-    </IconContext.Provider>
-  );
-}
+export const Favorites = () => (
+  <IconContext.Provider value={{ size: 28, weight: 'duotone', color: '#be123c' }}>
+    <HeartIcon alt='Saved' duotoneColor='#fb7185' duotoneOpacity={0.6} />
+    <HeartIcon alt='Pinned' weight='fill' />
+  </IconContext.Provider>
+);
 ```
 
 ## Animation
@@ -160,22 +166,22 @@ export function Favorites() {
 On Web, apply a CSS transition to the outer SVG. The inner mirror transform remains independent.
 
 ```tsx
-import HeartIcon from '@syntum/phosphor/icons/Heart';
+import { HeartIcon } from '@syntum/phosphor';
 
-export function Favorite({ saved }: FavoriteProps) {
-  return (
-    <HeartIcon
-      weight={saved ? 'fill' : 'regular'}
-      alt={saved ? 'Saved' : 'Unsaved'}
-      style={{
-        transition: 'transform 160ms',
-        transform: saved ? 'scale(1.2)' : 'scale(1)',
-      }}
-    />
-  );
-}
+type Props = {
+  saved: boolean;
+};
 
-type FavoriteProps = { saved: boolean };
+export const Favorite = ({ saved }: Props) => (
+  <HeartIcon
+    weight={saved ? 'fill' : 'regular'}
+    alt={saved ? 'Saved' : 'Unsaved'}
+    style={{
+      transition: 'transform 160ms',
+      transform: saved ? 'scale(1.2)' : 'scale(1)',
+    }}
+  />
+);
 ```
 
 On native, wrap the icon with `Animated.createAnimatedComponent`. This example interpolates the color on the JS thread.
@@ -187,7 +193,7 @@ import { Animated } from 'react-native';
 
 const AnimatedHeart = Animated.createAnimatedComponent(HeartIcon);
 
-export function SavedHeart() {
+export const SavedHeart = () => {
   const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -207,7 +213,7 @@ export function SavedHeart() {
   });
 
   return <AnimatedHeart alt='Saved' color={color} />;
-}
+};
 ```
 
 ## Development
@@ -215,14 +221,17 @@ export function SavedHeart() {
 Use Bun 1.5.0+ and Node.js 22.18+ (for dual-runtime Node loader checks and Expo Metro export verification).
 
 ```sh
-bun install --frozen-lockfile
+bun i --frozen-lockfile
 bun run build
 bun run check
 bun run check:fix
 bun test
 ```
 
-The handwritten library lives in `src/`. The build generates icon modules from `@phosphor-icons/core` directly in `dist/` and emits ESM, CommonJS and TypeScript declarations. To test the Expo SDK 58 example against a real packed tarball, run `bun run pack:example` to write `syntum-phosphor.tgz`, then run `bun install --frozen-lockfile`, `bun run add:tarball`, `bun run check`, `bun run test` and `bun run export:check` in `example/`. The tarball is rebuilt on every run, so the example keeps it out of `package.json` and `bun.lock`. `bun run add:tarball` installs it with `bun add --no-save` through a throwaway cache directory, and running it again after a new `bun run pack:example` replaces the installed copy. `tests/react-18/` checks the lower end of the React peer range the same way: run `bun install --frozen-lockfile`, `bun run add:tarball` and `bun run test` there to render the packed package on React 18.0.0.
+The handwritten library lives in `src/`. The build generates icon modules from `@phosphor-icons/core` directly in `dist/` and emits ESM, CommonJS and TypeScript declarations. Root `format` and `check:fix` cover both the library and `example/`.
+
+- **Expo universal showcase ([`example/`](./example/README.md)):** organized with [Feature-Sliced Design](https://feature-sliced.design/) (`features/*` and `shared/*`). Run `bun run pack:example` in the root to write `syntum-phosphor.tgz`, then run `bun i --frozen-lockfile`, `bun run add:tarball`, `bun run check`, `bun run test` and `bun run export:check` in `example/` (`add:tarball` installs the archive with `bun add --no-save` through a throwaway cache directory, keeping it out of `package.json` and `bun.lock`).
+- **React 18 peer-floor check (`tests/react-18/`):** after `bun run pack:example`, run `bun i --frozen-lockfile`, `bun run add:tarball` and `bun run test` in `tests/react-18/` to render the packed ESM and CommonJS entrypoints on React 18.0.0.
 
 ## License and attribution
 
