@@ -16,3 +16,22 @@ export type ListFilesOptions = {
   ignoreDirectory?: (directoryName: string) => boolean;
   withRoot?: boolean;
 };
+
+export type RenamePackageOptions = {
+  repo?: string;
+};
+
+export type CliRenameArgs = {
+  name: string;
+  repo?: string;
+};
+
+export type FileUpdate = {
+  target: string;
+  text: string;
+};
+
+export type ExampleFileUpdate = FileUpdate & {
+  original: string;
+  path: string;
+};

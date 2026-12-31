@@ -9,13 +9,13 @@ import type { IconEntry } from '@phosphor-icons/core';
 import { assetPath } from '../scripts/catalog';
 import { weights } from '../scripts/core/weights';
 import { icons } from '../scripts/icons';
-import { renamePackage } from '../scripts/package';
+import { parseCliArgs, renamePackage } from '../scripts/package';
 import { parseSvg } from '../scripts/svg';
 import { listFiles, toPosixPath } from '../scripts/utils/fs';
 import { isValidGitHubRepoSlug, parseGitHubRepoSlug } from '../scripts/utils/github';
 import { escapeRegExp, kebabToPascal } from '../scripts/utils/string';
 import { validate } from '../scripts/validate';
-import type { PackageName } from './types';
+import type { PackageManifest, PackageName } from './types';
 
 const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path d="M1,2"/></svg>';
 
@@ -49,7 +49,29 @@ it('preserves ordered path data, including transparent layers', () => {
   expect(parseSvg(svg.replace('/>', ' opacity="0"/><path d="M0,0"/>'), 'ok.svg')).toEqual([['M1,2', 0], 'M0,0']);
 });
 
-it('validates package names before changing import examples', () => {
+it('validates package names, CLI flags and --repo slugs before changing import examples', () => {
+  expect(parseCliArgs(['@new/icons'])).toEqual({ name: '@new/icons', repo: undefined });
+  expect(parseCliArgs(['@new/icons', '--repo', 'new-org/new-icons'])).toEqual({
+    name: '@new/icons',
+    repo: 'new-org/new-icons',
+  });
+  expect(parseCliArgs(['--repo=new-org/new-icons', '@new/icons'])).toEqual({
+    name: '@new/icons',
+    repo: 'new-org/new-icons',
+  });
+
+  for (const badArgs of [
+    [],
+    ['a', 'b'],
+    ['@new/icons', '--repo'],
+    ['@new/icons', '--repo', '--flag'],
+    ['@new/icons', '--repo='],
+    ['@new/icons', '--unknown'],
+    ['@new/icons', '--repo', 'a/b', '--repo', 'c/d'],
+  ]) {
+    expect(() => parseCliArgs(badArgs)).toThrow(/Usage:/);
+  }
+
   const root = mkdtempSync(join(tmpdir(), 'phosphor-'));
 
   try {
@@ -114,6 +136,24 @@ it('validates package names before changing import examples', () => {
       expect(() => renamePackage(bad, root)).toThrow();
     }
 
+    for (const badRepo of [
+      '',
+      'noslash',
+      'a/b/c',
+      '/repo',
+      'owner/',
+      '../repo',
+      'owner/..',
+      'owner/.',
+      'owner/repo.git',
+      '-bad/repo',
+      'owner/bad space',
+    ]) {
+      expect(() => renamePackage('@new/icons', root, { repo: badRepo })).toThrow(/--repo/);
+    }
+
+    expect(() => renamePackage('@new/icons', root, { repo: 'new-org/new-icons' })).toThrow(/repository\.url/);
+
     renamePackage('@new/icons', root);
     expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({
       name: '@new/icons',
@@ -128,10 +168,11 @@ it('validates package names before changing import examples', () => {
   }
 });
 
-it('renames the context symbol and optional Expo references through the script entrypoint', () => {
+it('renames the context symbol, hero SVG banners, --repo URLs and optional Expo references through the script entrypoint', () => {
   const root = mkdtempSync(join(tmpdir(), 'phosphor-cli-'));
 
   try {
+    mkdirSync(join(root, '.github'), { recursive: true });
     mkdirSync(join(root, 'tests/consumer'), { recursive: true });
     mkdirSync(join(root, 'example/tests'), { recursive: true });
     mkdirSync(join(root, 'example/src/shared/ui'), { recursive: true });
@@ -140,11 +181,26 @@ it('renames the context symbol and optional Expo references through the script e
     mkdirSync(join(root, 'src/context'), { recursive: true });
     const contextFile = join(root, 'src/context/config.ts');
     writeFileSync(contextFile, 'const key = Symbol.for("@old/icons/v1/IconContext");');
-    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: '@old/icons' }));
+    writeFileSync(
+      join(root, 'package.json'),
+      JSON.stringify({
+        name: '@old/icons',
+        homepage: 'https://github.com/Old-Org/Old-Icons#readme',
+        repository: { type: 'git', url: 'git+https://github.com/Old-Org/Old-Icons.git' },
+        bugs: { url: 'https://github.com/Old-Org/Old-Icons/issues' },
+      }),
+    );
+    writeFileSync(
+      join(root, '.github/hero-dark.svg'),
+      '<svg xmlns="http://www.w3.org/2000/svg"><text x="72" y="47">@old/icons</text><text x="26" y="160">1,512 icons across 6 weights</text></svg>\n',
+    );
+    writeFileSync(
+      join(root, '.github/hero-light.svg'),
+      '<svg xmlns="http://www.w3.org/2000/svg"><text x="72" y="47">@old/icons</text></svg>\n',
+    );
     const oldImport = 'import Home from "@old/icons/icons/House";';
     // The example may be split into any number of source files, so the script has to find them itself.
     const files = [
-      'README.md',
       'tests/consumer/web.tsx',
       'tests/consumer/native.tsx',
       'tests/consumer/esm.mts',
@@ -158,12 +214,32 @@ it('renames the context symbol and optional Expo references through the script e
       writeFileSync(join(root, file), oldImport);
     }
 
+    writeFileSync(
+      join(root, 'README.md'),
+      [
+        '# @old/icons',
+        '',
+        '[![npm](https://img.shields.io/npm/v/%40old%2Ficons?label=npm)](https://www.npmjs.com/package/@old/icons)',
+        '[![CI](https://img.shields.io/github/actions/workflow/status/old-org/old-icons/ci.yml?branch=main)](https://github.com/old-org/old-icons/actions/workflows/ci.yml)',
+        '[![Provenance](https://img.shields.io/badge/SLSA-provenance-166534)](https://www.npmjs.com/package/@old/icons#provenance)',
+        '[![License](https://img.shields.io/npm/l/%40old%2Ficons?color=586962)](./LICENSE)',
+        '',
+        '<img src="https://raw.githubusercontent.com/old-org/old-icons/main/.github/hero-light.svg">',
+        '',
+        'import Home from "@old/icons/icons/House";',
+        '',
+      ].join('\n'),
+    );
     writeFileSync(join(root, 'bun.lock'), '{"workspaces": {"": {"name": "@old/icons",},},}');
     writeFileSync(join(root, 'example/src/App.tsx'), '<Text>@old/icons</Text>');
     writeFileSync(join(root, 'example/package.json'), '{"dependencies":{"expo":"~58.1.4"}}');
     expect(() => renamePackage('expo', root)).toThrow(/collides/);
 
-    execFileSync(process.execPath, [join(process.cwd(), 'scripts/package.ts'), '@new/icons'], { cwd: root });
+    execFileSync(
+      process.execPath,
+      [join(process.cwd(), 'scripts/package.ts'), '@new/icons', '--repo', 'new-org/new-icons'],
+      { cwd: root },
+    );
 
     for (const file of files) {
       expect(readFileSync(join(root, file), 'utf8').trimEnd()).toBe('import Home from "@new/icons/icons/House";');
@@ -173,6 +249,28 @@ it('renames the context symbol and optional Expo references through the script e
       expect(readFileSync(join(root, file), 'utf8')).toBe(oldImport);
     }
 
+    const updatedPkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as PackageManifest;
+    expect(updatedPkg.name).toBe('@new/icons');
+    expect(updatedPkg.homepage).toBe('https://github.com/new-org/new-icons#readme');
+    expect(updatedPkg.repository).toEqual({ type: 'git', url: 'git+https://github.com/new-org/new-icons.git' });
+    expect(updatedPkg.bugs).toEqual({ url: 'https://github.com/new-org/new-icons/issues' });
+
+    const updatedReadme = readFileSync(join(root, 'README.md'), 'utf8');
+    expect(updatedReadme).not.toContain('@old/icons');
+    expect(updatedReadme).not.toContain('%40old%2Ficons');
+    expect(updatedReadme).not.toContain('old-org/old-icons');
+    expect(updatedReadme).toContain('https://img.shields.io/npm/v/%40new%2Ficons?label=npm');
+    expect(updatedReadme).toContain('https://img.shields.io/npm/l/%40new%2Ficons?color=586962');
+    expect(updatedReadme).toContain('(https://www.npmjs.com/package/@new/icons)');
+    expect(updatedReadme).toContain('(https://www.npmjs.com/package/@new/icons#provenance)');
+    expect(updatedReadme).toContain('https://raw.githubusercontent.com/new-org/new-icons/main/.github/hero-light.svg');
+
+    expect(readFileSync(join(root, '.github/hero-dark.svg'), 'utf8')).toBe(
+      '<svg xmlns="http://www.w3.org/2000/svg"><text x="72" y="47">@new/icons</text><text x="26" y="160">1,512 icons across 6 weights</text></svg>\n',
+    );
+    expect(readFileSync(join(root, '.github/hero-light.svg'), 'utf8')).toBe(
+      '<svg xmlns="http://www.w3.org/2000/svg"><text x="72" y="47">@new/icons</text></svg>\n',
+    );
     expect(readFileSync(contextFile, 'utf8')).toBe('const key = Symbol.for("@new/icons/v1/IconContext");\n');
     expect(Bun.JSONC.parse(readFileSync(join(root, 'bun.lock'), 'utf8'))).toEqual({
       workspaces: { '': { name: '@new/icons' } },
@@ -186,11 +284,21 @@ it('renames the context symbol and optional Expo references through the script e
   }
 });
 
-it('keeps the real README tables, example template specifiers and imports formatted after a rename', () => {
+it('keeps the real README tables, hero SVG banners, example template specifiers and imports formatted after a rename', () => {
   const root = mkdtempSync(join(tmpdir(), 'phosphor-format-'));
 
   try {
-    for (const path of ['bunfig.toml', 'package.json', 'README.md', 'tests/consumer', 'src/context']) {
+    mkdirSync(join(root, '.github'), { recursive: true });
+
+    for (const path of [
+      'bunfig.toml',
+      'package.json',
+      'README.md',
+      '.github/hero-dark.svg',
+      '.github/hero-light.svg',
+      'tests/consumer',
+      'src/context',
+    ]) {
       cpSync(path, join(root, path), { recursive: true });
     }
 
@@ -207,18 +315,45 @@ it('keeps the real README tables, example template specifiers and imports format
     expect(exampleSources).toContain('example/src/App.tsx');
     expect(() => renamePackage('react', root)).toThrow(/collides/);
 
+    const heroFiles = ['.github/hero-dark.svg', '.github/hero-light.svg'];
     const originalSnapshots = new Map(
-      ['README.md', 'example/README.md', 'tests/consumer/web.tsx', ...exampleSources].map((path) => [
-        path,
-        readFileSync(join(root, path), 'utf8'),
-      ]),
+      ['package.json', 'README.md', 'example/README.md', ...heroFiles, 'tests/consumer/web.tsx', ...exampleSources].map(
+        (path) => [path, readFileSync(join(root, path), 'utf8')],
+      ),
     );
 
-    // A renamed fork runs this suite under its own package name, so the name is read instead of assumed.
-    const { name: originalName } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as PackageName;
+    // A renamed fork runs this suite under its own package name, so the name and repo are read instead of assumed.
+    const { name: originalName, repository } = JSON.parse(
+      readFileSync(join(root, 'package.json'), 'utf8'),
+    ) as PackageName;
+    const originalEncodedName = encodeURIComponent(originalName);
+    const originalRepo = parseGitHubRepoSlug(repository)!;
+
     const name = 'zzzz-renamed-phosphor-icons';
     execFileSync(process.execPath, [join(process.cwd(), 'scripts/package.ts'), name], { cwd: root });
-    expect(readFileSync(join(root, 'README.md'), 'utf8')).toContain(`${name}/regular/House`);
+
+    const readme = readFileSync(join(root, 'README.md'), 'utf8');
+    const githubRepoUrlPattern = new RegExp(
+      `https:\\/\\/(?:github\\.com|raw\\.githubusercontent\\.com|img\\.shields\\.io\\/github\\/actions\\/workflow\\/status)\\/${escapeRegExp(originalRepo)}(?=[/#)?]|$)`,
+      'gi',
+    );
+    const readmeWithoutRepoUrls = readme.replace(githubRepoUrlPattern, '');
+    expect(readme).toContain(`${name}/regular/House`);
+    expect(readme).toContain(`https://img.shields.io/npm/v/${encodeURIComponent(name)}?`);
+    expect(readme).toContain(`https://img.shields.io/npm/l/${encodeURIComponent(name)}?`);
+    expect(readme).toContain(`(https://www.npmjs.com/package/${name})`);
+    expect(readme).toContain(`(https://www.npmjs.com/package/${name}#provenance)`);
+    expect(readmeWithoutRepoUrls).not.toContain(originalName);
+    expect(readmeWithoutRepoUrls).not.toContain(originalEncodedName);
+    expect(readme).toMatch(githubRepoUrlPattern);
+
+    for (const heroFile of heroFiles) {
+      const hero = readFileSync(join(root, heroFile), 'utf8');
+      expect(hero, heroFile).toContain(`>${name}</text>`);
+      expect(hero, heroFile).not.toContain(originalName);
+      expect(hero, heroFile).not.toContain(originalEncodedName);
+    }
+
     expect(readFileSync(join(root, 'example/README.md'), 'utf8')).toContain(`${name}/package.json`);
     expect(readFileSync(join(root, 'example/README.md'), 'utf8')).not.toContain(originalName);
     const smokeTest = readFileSync(join(root, 'example/tests/smoke.test.tsx'), 'utf8');
@@ -233,13 +368,29 @@ it('keeps the real README tables, example template specifiers and imports format
       }
     }
 
-    // Round-trip through TypeScript keyword and common identifier package names without corrupting syntax or prose.
+    // Exercise scoped rename combined with --repo migration on the real README and manifest.
+    const nextScoped = '@zzzz-renamed/phosphor-icons';
+    const nextRepo = 'zzzz-renamed/phosphor-icons';
+    execFileSync(process.execPath, [join(process.cwd(), 'scripts/package.ts'), nextScoped, '--repo', nextRepo], {
+      cwd: root,
+    });
+    const repoReadme = readFileSync(join(root, 'README.md'), 'utf8');
+    expect(repoReadme).not.toMatch(githubRepoUrlPattern);
+    expect(repoReadme).not.toContain(originalName);
+    expect(repoReadme).not.toContain(originalEncodedName);
+    expect(repoReadme).toContain(`https://img.shields.io/npm/v/${encodeURIComponent(nextScoped)}?`);
+    expect(repoReadme).toContain(`https://img.shields.io/github/actions/workflow/status/${nextRepo}/ci.yml?`);
+    expect(repoReadme).toContain(`https://raw.githubusercontent.com/${nextRepo}/main/.github/hero-dark.svg`);
+    expect(repoReadme).toContain(`https://raw.githubusercontent.com/${nextRepo}/main/.github/hero-light.svg`);
+    expect(repoReadme).toContain('https://github.com/phosphor-icons/core');
+
+    // Round-trip through TypeScript keyword and common identifier package names without corrupting syntax, SVG or prose.
     renamePackage('type', root);
     renamePackage('icons', root);
-    renamePackage(originalName, root);
+    renamePackage(originalName, root, { repo: originalRepo });
 
     for (const [path, snapshot] of originalSnapshots) {
-      expect(readFileSync(join(root, path), 'utf8')).toBe(snapshot);
+      expect(readFileSync(join(root, path), 'utf8'), path).toBe(snapshot);
     }
 
     execFileSync(process.execPath, ['--no-script', 'fmt', '--check'], {
