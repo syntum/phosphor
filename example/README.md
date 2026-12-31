@@ -5,23 +5,24 @@ Universal Expo SDK 58 showcase for [`@syntum/phosphor`](../README.md) across Web
 ## Structure
 
 ```text
-index.ts                 Expo root component registration
-App.tsx                  Responsive screen layout composing feature slices
-features/
-  header/                Package title and live version badge
-  weight-grid/           Interactive six-weight matrix with color and size pickers
-  subpaths/              Default, fixed-weight and alias subpath imports
-  icon-context/          Inherited IconContext styling and local prop overrides
-  transforms/            Horizontal mirroring combined with outer SVG rotation
-  motion-ref/            Native-driver Animated pulse loop and forwarded SVG ref check
-shared/
-  config/                Theme tokens (theme.ts) and weight samples (weights.ts)
-  lib/                   Cross-platform selection attributes and SVG ref type guard
-  ui/                    Card and Sample layout primitives
+src/
+  index.ts               Expo root component registration
+  App.tsx                Responsive screen layout composing feature slices
+  features/
+    header/              Package title and live version badge
+    weight-grid/         Interactive six-weight matrix with color and size pickers
+    subpaths/            Default, fixed-weight and alias subpath imports
+    icon-context/        Inherited IconContext styling and local prop overrides
+    transforms/          Horizontal mirroring combined with outer SVG rotation
+    motion-ref/          Native-driver Animated pulse loop and forwarded SVG ref check
+  shared/
+    config/              Theme tokens (theme.ts) and weight samples (weights.ts)
+    lib/                 Cross-platform selection attributes and SVG ref type guard
+    ui/                  Card and Sample layout primitives
 tests/                   React Native SVG smoke tests against real RNSVG host views
 ```
 
-Cross-layer imports resolve strictly through each slice's public `index.ts` barrel via `@/features/*` and `@/shared/*` (`tsconfig.json` `paths`, supported natively by TypeScript, Bun and Expo Metro). Each glyph is imported from its own subpath (`@syntum/phosphor/icons/*`, `@syntum/phosphor/regular/*`, `@syntum/phosphor/duotone/*`, `@syntum/phosphor/fill/*`) to keep Metro's dependency graph minimal, and `features/header` reads the package name and version directly from `@syntum/phosphor/package.json`.
+Cross-layer imports resolve strictly through each slice's public `index.ts` barrel via `@/features/*` and `@/shared/*` (`tsconfig.json` `paths`, supported natively by TypeScript, Bun and Expo Metro). Each glyph is imported from its own subpath (`@syntum/phosphor/icons/*`, `@syntum/phosphor/regular/*`, `@syntum/phosphor/duotone/*`, `@syntum/phosphor/fill/*`) to keep Metro's dependency graph minimal, and `src/features/header` reads the package name and version directly from `@syntum/phosphor/package.json`.
 
 ## Setup
 

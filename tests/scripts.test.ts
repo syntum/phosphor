@@ -128,7 +128,7 @@ it('renames the context symbol and optional Expo references through the script e
   try {
     mkdirSync(join(root, 'tests/consumer'), { recursive: true });
     mkdirSync(join(root, 'example/tests'), { recursive: true });
-    mkdirSync(join(root, 'example/components/cards'), { recursive: true });
+    mkdirSync(join(root, 'example/src/shared/ui'), { recursive: true });
     mkdirSync(join(root, 'example/node_modules/dependency'), { recursive: true });
     mkdirSync(join(root, 'example/dist-export'), { recursive: true });
     mkdirSync(join(root, 'src/context'), { recursive: true });
@@ -144,7 +144,7 @@ it('renames the context symbol and optional Expo references through the script e
       'tests/consumer/esm.mts',
       'tests/consumer/cjs.cts',
       'example/tests/smoke.test.tsx',
-      'example/components/cards/Sample.tsx',
+      'example/src/shared/ui/Sample.tsx',
     ];
     const untouched = ['example/node_modules/dependency/index.ts', 'example/dist-export/bundle.js'];
 
@@ -153,7 +153,7 @@ it('renames the context symbol and optional Expo references through the script e
     }
 
     writeFileSync(join(root, 'bun.lock'), '{"workspaces": {"": {"name": "@old/icons",},},}');
-    writeFileSync(join(root, 'example/App.tsx'), '<Text>@old/icons</Text>');
+    writeFileSync(join(root, 'example/src/App.tsx'), '<Text>@old/icons</Text>');
     writeFileSync(join(root, 'example/package.json'), '{"dependencies":{"expo":"~58.1.4"}}');
     expect(() => renamePackage('expo', root)).toThrow(/collides/);
 
@@ -171,7 +171,7 @@ it('renames the context symbol and optional Expo references through the script e
     expect(Bun.JSONC.parse(readFileSync(join(root, 'bun.lock'), 'utf8'))).toEqual({
       workspaces: { '': { name: '@new/icons' } },
     });
-    expect(readFileSync(join(root, 'example/App.tsx'), 'utf8')).toBe('<Text>@new/icons</Text>;\n');
+    expect(readFileSync(join(root, 'example/src/App.tsx'), 'utf8')).toBe('<Text>@new/icons</Text>;\n');
     expect(JSON.parse(readFileSync(join(root, 'example/package.json'), 'utf8'))).toEqual({
       dependencies: { expo: '~58.1.4' },
     });
@@ -198,7 +198,7 @@ it('keeps the real README tables, example template specifiers and imports format
       .map((path) => `example/${path.replace(/\\/g, '/')}`)
       .filter((path) => /\.tsx?$/.test(path));
 
-    expect(exampleSources).toContain('example/App.tsx');
+    expect(exampleSources).toContain('example/src/App.tsx');
     expect(() => renamePackage('react', root)).toThrow(/collides/);
 
     const originalSnapshots = new Map(

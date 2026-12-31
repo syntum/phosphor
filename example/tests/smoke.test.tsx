@@ -12,7 +12,8 @@ import { Svg } from 'react-native-svg';
 import { createRoot } from 'test-renderer';
 import type { Root, TestInstance } from 'test-renderer';
 
-import { App } from '../App';
+import { App } from '@/App';
+
 import type { PickerOptionProps, SolidBrush } from './types';
 
 const require = createRequire(import.meta.url);

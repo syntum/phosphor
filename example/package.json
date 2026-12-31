@@ -2,7 +2,7 @@
   "name": "example",
   "version": "1.0.0",
   "private": true,
-  "main": "index.ts",
+  "main": "src/index.ts",
   "scripts": {
     "start": "bunx expo start",
     "android": "bunx expo start --android",

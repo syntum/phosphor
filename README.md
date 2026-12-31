@@ -230,7 +230,7 @@ bun test
 
 The handwritten library lives in `src/`. The build generates icon modules from `@phosphor-icons/core` directly in `dist/` and emits ESM, CommonJS and TypeScript declarations. Root `format` and `check:fix` cover both the library and `example/`.
 
-- **Expo universal showcase ([`example/`](./example/README.md)):** organized with [Feature-Sliced Design](https://feature-sliced.design/) (`features/*` and `shared/*`). Run `bun run pack:example` in the root to write `syntum-phosphor.tgz`, then run `bun i --frozen-lockfile`, `bun run add:tarball`, `bun run check`, `bun run test` and `bun run export:check` in `example/` (`add:tarball` installs the archive with `bun add --no-save` through a throwaway cache directory, keeping it out of `package.json` and `bun.lock`).
+- **Expo universal showcase ([`example/`](./example/README.md)):** organized with [Feature-Sliced Design](https://feature-sliced.design/) (`src/features/*` and `src/shared/*`). Run `bun run pack:example` in the root to write `syntum-phosphor.tgz`, then run `bun i --frozen-lockfile`, `bun run add:tarball`, `bun run check`, `bun run test` and `bun run export:check` in `example/` (`add:tarball` installs the archive with `bun add --no-save` through a throwaway cache directory, keeping it out of `package.json` and `bun.lock`).
 - **React 18 peer-floor check (`tests/react-18/`):** after `bun run pack:example`, run `bun i --frozen-lockfile`, `bun run add:tarball` and `bun run test` in `tests/react-18/` to render the packed ESM and CommonJS entrypoints on React 18.0.0.
 
 ## License and attribution
