@@ -12,11 +12,16 @@ import { publicTypeExports, rootRuntimeExports } from '../scripts/core/exports';
 import { weights } from '../scripts/core/weights';
 import { icons } from '../scripts/icons';
 import { listFiles, toPosixPath } from '../scripts/utils/fs';
-import type { LazyBarrelMetrics, PackageManifest } from './types';
+import { parseGitHubRepoSlug } from '../scripts/utils/github';
+import { escapeRegExp } from '../scripts/utils/string';
+import type { LazyBarrelMetrics, PackageManifest, WorkspaceManifest } from './types';
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as PackageManifest;
 const require = createRequire(import.meta.url);
 const aliases = icons.flatMap((icon) => (icon.alias ? ([[icon.pascal_name, icon.alias.pascal_name]] as const) : []));
+const weightCountWords: Readonly<Record<number, string>> = {
+  6: 'six',
+};
 
 it('exposes the complete @phosphor-icons/core catalog in lexicographical order', () => {
   expect(coreIcons.length).toBeGreaterThan(0);
@@ -25,6 +30,66 @@ it('exposes the complete @phosphor-icons/core catalog in lexicographical order',
   for (let index = 1; index < icons.length; index += 1) {
     expect(icons[index - 1].name < icons[index].name).toBe(true);
   }
+});
+
+it('keeps README, hero SVG banners and workspace manifests synchronized with package.json and catalog counts', () => {
+  const readme = readFileSync('README.md', 'utf8');
+  const exampleReadme = readFileSync('example/README.md', 'utf8');
+  const heroDark = readFileSync('.github/hero-dark.svg', 'utf8');
+  const heroLight = readFileSync('.github/hero-light.svg', 'utf8');
+  const examplePkg = JSON.parse(readFileSync('example/package.json', 'utf8')) as WorkspaceManifest;
+  const react18Pkg = JSON.parse(readFileSync('tests/react-18/package.json', 'utf8')) as WorkspaceManifest;
+
+  const encodedName = encodeURIComponent(pkg.name);
+  expect(readme).toMatch(new RegExp(`^# ${escapeRegExp(pkg.name)}$`, 'm'));
+  expect(readme).toContain(`https://img.shields.io/npm/v/${encodedName}?`);
+  expect(readme).toContain(`https://img.shields.io/npm/l/${encodedName}?`);
+  expect(readme).toContain(`(https://www.npmjs.com/package/${pkg.name})`);
+  expect(readme).toContain(`(https://www.npmjs.com/package/${pkg.name}#provenance)`);
+
+  const formattedIconCount = icons.length.toLocaleString('en-US');
+  const coreVersion = pkg.devDependencies['@phosphor-icons/core'].replace(/^[~^]/, '');
+  const weightWord = weightCountWords[weights.length] ?? String(weights.length);
+  expect(readme).toContain(`${formattedIconCount} universal`);
+  expect(readme).toContain(`\`@phosphor-icons/core\` v${coreVersion}`);
+  expect(readme).toContain(`${weightWord} weights`);
+
+  for (const heroSvg of [heroDark, heroLight]) {
+    expect(heroSvg).toMatch(new RegExp(`<text\\b[^>]*>${escapeRegExp(pkg.name)}</text>`));
+    expect(heroSvg).toContain(`>${formattedIconCount} icons across ${weights.length} weights with<`);
+  }
+
+  const repoSlug = parseGitHubRepoSlug(pkg.repository);
+  expect(repoSlug).not.toBeNull();
+  expect(pkg.repository.url).toBe(`git+https://github.com/${repoSlug}.git`);
+  expect(pkg.homepage).toBe(`https://github.com/${repoSlug}#readme`);
+  expect(pkg.bugs.url).toBe(`https://github.com/${repoSlug}/issues`);
+  expect(readme).toContain(`https://img.shields.io/github/actions/workflow/status/${repoSlug}/ci.yml?`);
+  expect(readme).toContain(`(https://github.com/${repoSlug}/actions/workflows/ci.yml)`);
+  expect(readme).toContain(`https://raw.githubusercontent.com/${repoSlug}/main/.github/hero-dark.svg`);
+  expect(readme).toContain(`https://raw.githubusercontent.com/${repoSlug}/main/.github/hero-light.svg`);
+
+  const bunMatch = /^bun@(\d+\.\d+\.\d+)$/.exec(pkg.packageManager);
+  expect(bunMatch).not.toBeNull();
+  const bunVersion = bunMatch![1];
+  expect(examplePkg.packageManager).toBe(pkg.packageManager);
+  expect(react18Pkg.packageManager).toBe(pkg.packageManager);
+  expect(readme).toContain(`Use Bun ${bunVersion}+`);
+
+  const reactFloor = pkg.peerDependencies.react.replace(/^>=/, '');
+  const reactMajor = reactFloor.split('.')[0];
+  const rnMajorMinor = pkg.peerDependencies['react-native'].replace(/^>=/, '').split('.').slice(0, 2).join('.');
+  const rnsvgMajorMinor = pkg.peerDependencies['react-native-svg'].replace(/^>=/, '').split('.').slice(0, 2).join('.');
+  expect(react18Pkg.dependencies?.react).toBe(reactFloor);
+  expect(react18Pkg.dependencies?.['react-dom']).toBe(reactFloor);
+  expect(readme).toContain(
+    `Use React ${reactMajor}+, React Native ${rnMajorMinor}+ and \`react-native-svg\` ${rnsvgMajorMinor}+.`,
+  );
+  expect(readme).toContain(`on React ${reactFloor}.`);
+
+  const expoMajor = /^[\^~]?(\d+)\./.exec(examplePkg.dependencies?.expo ?? '')?.[1];
+  expect(expoMajor).toBeDefined();
+  expect(exampleReadme).toContain(`Expo SDK ${expoMajor}`);
 });
 
 it('keeps generated icon modules out of src', () => {
@@ -488,7 +553,7 @@ it('keeps the module formats and declaration paths aligned for all exports', () 
   expect(pkg.peerDependencies['react-native']).toBe('>=0.79.0');
   // Older releases do not compile on Android with React Native 0.79.
   expect(pkg.peerDependencies['react-native-svg']).toBe('>=15.8.0');
-  expect(pkg.packageManager).toBe('bun@1.5.0');
+  expect(pkg.packageManager).toMatch(/^bun@\d+\.\d+\.\d+$/);
 
   for (const format of ['esm', 'cjs']) {
     for (const rel of ['index.d.ts', 'context/icon-context.d.ts', 'context/resolve.d.ts']) {
