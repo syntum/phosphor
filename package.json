@@ -253,7 +253,7 @@
     "test": "bun test tests/",
     "rename-package": "bun scripts/package.ts",
     "prepack": "bun run build",
-    "pack:example": "bun run build && bun pm pack --ignore-scripts --quiet --filename syntum-phosphor.tgz"
+    "pack:example": "bun run build && bun pm pack --ignore-scripts --quiet --filename package.tgz"
   },
   "devDependencies": {
     "@phosphor-icons/core": "2.1.1",

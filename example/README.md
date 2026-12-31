@@ -33,7 +33,7 @@ bun i --frozen-lockfile
 bun run pack:example
 ```
 
-Install the example dependencies and attach `../syntum-phosphor.tgz`:
+Install the example dependencies and attach `../package.tgz`:
 
 ```sh
 cd example

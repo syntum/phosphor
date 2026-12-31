@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "add:tarball": "bun add --no-save --cache-dir node_modules/.cache/tarball ../../syntum-phosphor.tgz && rm -rf node_modules/.cache/tarball",
+    "add:tarball": "bun add --no-save --cache-dir node_modules/.cache/tarball ../../package.tgz && rm -rf node_modules/.cache/tarball",
     "test": "node render.ts"
   },
   "dependencies": {
