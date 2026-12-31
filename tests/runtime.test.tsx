@@ -7,8 +7,10 @@ import type { Svg } from 'react-native-svg';
 import { createRoot } from 'test-renderer';
 import type { Root, TestInstance } from 'test-renderer';
 
-import { assetPath, coreAssetsDir, readAsset } from '../scripts/catalog';
-import { icons, styles } from '../scripts/config';
+import { assetPath, readAsset } from '../scripts/catalog';
+import { coreAssetsDir } from '../scripts/core/assets';
+import { weights } from '../scripts/core/weights';
+import { icons } from '../scripts/icons';
 import { parseSvg } from '../scripts/svg';
 import { createContextHook } from '../src/context/create';
 import { IconContext } from '../src/context/icon-context';
@@ -34,18 +36,18 @@ const { Path } = await import('react-native-svg');
 const { IconBase, createIcon, createSingleWeightIcon } = await import('../src/native/IconBase');
 
 const house = icons.find((icon) => icon.name === 'house')!;
-const weights = Object.fromEntries(
-  styles.map((weight) => [weight, parseSvg(readAsset(house, weight), assetPath(house, weight))]),
+const weightsMap = Object.fromEntries(
+  weights.map((weight) => [weight, parseSvg(readAsset(house, weight), assetPath(house, weight))]),
 ) as IconWeights;
 
-const HouseIcon = createIcon('House', weights);
+const HouseIcon = createIcon('House', weightsMap);
 const House = HouseIcon;
-const Regular = createSingleWeightIcon(weights.regular, 'regular', 'House');
-const Duotone = createSingleWeightIcon(weights.duotone, 'duotone', 'House');
+const Regular = createSingleWeightIcon(weightsMap.regular, 'regular', 'House');
+const Duotone = createSingleWeightIcon(weightsMap.duotone, 'duotone', 'House');
 
-const WebHouse = Web.createIcon('House', weights);
-const WebRegular = Web.createSingleWeightIcon(weights.regular, 'regular', 'House');
-const WebDuotone = Web.createSingleWeightIcon(weights.duotone, 'duotone', 'House');
+const WebHouse = Web.createIcon('House', weightsMap);
+const WebRegular = Web.createSingleWeightIcon(weightsMap.regular, 'regular', 'House');
+const WebDuotone = Web.createSingleWeightIcon(weightsMap.duotone, 'duotone', 'House');
 
 const previousActEnvironment = actGlobal.IS_REACT_ACT_ENVIRONMENT;
 let tree: Root | undefined;
@@ -663,7 +665,7 @@ describe('native rendering', () => {
 
   it('forwards the native IconBase ref', () => {
     const ref = createRef<Svg>();
-    const svg = render(<IconBase weights={weights} ref={ref} />);
+    const svg = render(<IconBase weights={weightsMap} ref={ref} />);
     expect(Object.is(ref.current, svg)).toBe(true);
   });
 
@@ -681,7 +683,7 @@ describe('native rendering', () => {
   it.each([undefined, { color: 'purple' }])('uses custom tuple opacity with context %o', (context) => {
     const Custom = createSingleWeightIcon([['M1,1', 0.6], 'M2,2'], 'duotone', 'Dot');
     expect(Custom.displayName).toBe('DotDuotoneIcon');
-    expect(createIcon('Dot', weights).displayName).toBe('DotIcon');
+    expect(createIcon('Dot', weightsMap).displayName).toBe('DotIcon');
     expect(HouseIcon.displayName).toBe('HouseIcon');
     const svg = render(<Custom color='cyan' />, context);
     expect(svg.props.color).toBe('cyan');
@@ -751,7 +753,7 @@ describe('web rendering', () => {
   });
 
   it('treats a non-callable get property as a record entry', () => {
-    const record = { ...weights, get: 'metadata' };
+    const record = { ...weightsMap, get: 'metadata' };
     renderWeb(<Web.IconBase weights={record} weight='bold' />);
 
     expect(paths('path')).toEqual(housePaths('web', 'bold'));
@@ -1189,7 +1191,7 @@ describe('web rendering', () => {
 
   it('forwards the web IconBase ref', () => {
     const ref = createRef<SVGSVGElement>();
-    const svg = renderWeb(<Web.IconBase weights={weights} ref={ref} />);
+    const svg = renderWeb(<Web.IconBase weights={weightsMap} ref={ref} />);
     expect(Object.is(ref.current, svg)).toBe(true);
   });
 
@@ -1449,7 +1451,7 @@ describe('web rendering', () => {
     expect(topLevelTransformHtml).not.toContain('[object');
 
     const recordWithGet = {
-      ...weights,
+      ...weightsMap,
       get(weight: IconWeight) {
         return this[weight];
       },
@@ -1521,7 +1523,7 @@ describe('web rendering', () => {
     );
     expect(findAllByTag(undefMapSvg, 'Path')).toHaveLength(1);
 
-    renderWeb(<Web.IconBase weight='bold' weights={{ ...weights, bold: undefined as unknown as string }} />);
+    renderWeb(<Web.IconBase weight='bold' weights={{ ...weightsMap, bold: undefined as unknown as string }} />);
     expect(paths('path')).toEqual(housePaths('web', 'regular'));
   });
 });

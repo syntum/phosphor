@@ -1,13 +1,19 @@
 import { expect, it } from 'bun:test';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { IconStyle } from '@phosphor-icons/core';
+import type { IconEntry } from '@phosphor-icons/core';
 
 import { assetPath } from '../scripts/catalog';
-import { icons, styles } from '../scripts/config';
+import { weights } from '../scripts/core/weights';
+import { icons } from '../scripts/icons';
 import { renamePackage } from '../scripts/package';
 import { parseSvg } from '../scripts/svg';
+import { listFiles, toPosixPath } from '../scripts/utils/fs';
+import { isValidGitHubRepoSlug, parseGitHubRepoSlug } from '../scripts/utils/github';
+import { escapeRegExp, kebabToPascal } from '../scripts/utils/string';
 import { validate } from '../scripts/validate';
 import type { PackageName } from './types';
 
@@ -194,9 +200,9 @@ it('keeps the real README tables, example template specifiers and imports format
       filter: (path) => !/[\\/](?:node_modules|\.expo|dist(?:-[^\\/]*)?)$/.test(path),
     });
 
-    const exampleSources = readdirSync(join(root, 'example'), { recursive: true, encoding: 'utf8' })
-      .map((path) => `example/${path.replace(/\\/g, '/')}`)
-      .filter((path) => /\.tsx?$/.test(path));
+    const exampleSources = listFiles(join(root, 'example'), {
+      filter: (path) => /\.tsx?$/.test(path),
+    }).map((path) => `example/${path}`);
 
     expect(exampleSources).toContain('example/src/App.tsx');
     expect(() => renamePackage('react', root)).toThrow(/collides/);
@@ -247,9 +253,9 @@ it('keeps the real README tables, example template specifiers and imports format
   }
 });
 
-it('requires one mapped SVG for each weight and rejects leftover assets and *Icon export collisions', () => {
+it('requires one mapped SVG for each weight and rejects leftover assets, morphology mismatches and *Icon export collisions', () => {
   const icon = icons[0];
-  const files = styles.map((weight) => assetPath(icon, weight));
+  const files = weights.map((weight) => assetPath(icon, weight));
   expect(validate([icon], files)[0]).toHaveLength(6);
 
   for (const file of files) {
@@ -262,6 +268,29 @@ it('requires one mapped SVG for each weight and rejects leftover assets and *Ico
   }
 
   expect(() => validate([icon], [...files, 'extra.svg'])).toThrow('Unmapped SVG: extra.svg');
+  expect(escapeRegExp('@syntum/phosphor+v1.0?')).toBe('@syntum/phosphor\\+v1\\.0\\?');
+  expect(toPosixPath('a\\b\\c.svg')).toBe('a/b/c.svg');
+  expect(listFiles(join(tmpdir(), 'phosphor-nonexistent-dir'))).toEqual([]);
+  expect(isValidGitHubRepoSlug('syntum/phosphor')).toBe(true);
+  expect(isValidGitHubRepoSlug('owner/repo.git')).toBe(false);
+  expect(parseGitHubRepoSlug({ url: 'git+https://github.com/syntum/phosphor.git' })).toBe('syntum/phosphor');
+  expect(parseGitHubRepoSlug('https://github.com/syntum/phosphor/')).toBe('syntum/phosphor');
+  expect(parseGitHubRepoSlug({ url: 'https://gitlab.com/syntum/phosphor.git' })).toBeNull();
+  expect(kebabToPascal('receipt-arrow-left')).toBe('ReceiptArrowLeft');
+  expect(kebabToPascal('Bad-Name')).toBe('');
+
+  expect(() =>
+    validate(
+      [
+        {
+          ...icon,
+          pascal_name: `${icon.pascal_name}Mismatch`,
+        },
+      ],
+      files,
+    ),
+  ).toThrow(/Invalid or duplicate icon name/);
+
   expect(() =>
     validate(
       [
@@ -277,22 +306,23 @@ it('requires one mapped SVG for each weight and rejects leftover assets and *Ico
     ),
   ).toThrow(/Invalid or duplicate icon name/);
 
-  for (const reserved of [
-    'IconContext',
-    'IconBase',
-    'Icon',
-    'IconProps',
-    'IconComponent',
-    'CrossPlatformProps',
-    'Index',
-  ]) {
+  for (const [kebab, reserved] of [
+    ['icon-context', 'IconContext'],
+    ['icon-base', 'IconBase'],
+    ['icon', 'Icon'],
+    ['icon-props', 'IconProps'],
+    ['icon-component', 'IconComponent'],
+    ['cross-platform-props', 'CrossPlatformProps'],
+    ['index', 'Index'],
+  ] as const) {
+    expect(kebabToPascal(kebab)).toBe(reserved);
     expect(() =>
       validate(
         [
           {
             ...icon,
             alias: {
-              name: reserved.toLowerCase(),
+              name: kebab,
               pascal_name: reserved,
             },
           },
@@ -300,5 +330,36 @@ it('requires one mapped SVG for each weight and rejects leftover assets and *Ico
         files,
       ),
     ).toThrow(/Invalid or duplicate icon name/);
+  }
+});
+
+it('enforces weight layer contracts across duotone and opaque weights', () => {
+  const sample: IconEntry = icons.find((entry) => entry.name === 'house')!;
+  const files = weights.map((weight) => assetPath(sample, weight));
+  const validHollowBox =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M224,32V224H32V32ZM48,48V208H208V48Z"/></svg>';
+  const validDuotoneBox =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,40V216H40V40Z" opacity="0.2"/><path d="M224,32V224H32V32ZM48,48V208H208V48Z"/></svg>';
+  const makeReader =
+    (overrides: Partial<Record<IconStyle, string>> = {}) =>
+    (_entry: IconEntry, weight: IconStyle) =>
+      overrides[weight] ?? (weight === IconStyle.DUOTONE ? validDuotoneBox : validHollowBox);
+
+  expect(validate([sample], files, makeReader())).toHaveLength(1);
+
+  for (const nonDuotone of [IconStyle.THIN, IconStyle.LIGHT, IconStyle.REGULAR, IconStyle.BOLD, IconStyle.FILL]) {
+    expect(() => validate([sample], files, makeReader({ [nonDuotone]: validDuotoneBox }))).toThrow(
+      /opacity is forbidden/,
+    );
+  }
+
+  for (const badDuotone of [
+    validHollowBox,
+    validDuotoneBox.replace('0.2', '0.4'),
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,40V216H40V40Z" opacity="0.2"/><path d="M224,32V224H32V32Z" opacity="0.2"/></svg>',
+  ]) {
+    expect(() => validate([sample], files, makeReader({ [IconStyle.DUOTONE]: badDuotone }))).toThrow(
+      /duotone weight must contain \[d, 0\.2\]/,
+    );
   }
 });

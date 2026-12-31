@@ -1,48 +1,93 @@
-import { readdirSync } from 'node:fs';
+import { IconStyle } from '@phosphor-icons/core';
 import type { IconEntry } from '@phosphor-icons/core';
 
-import { assetPath, coreAssetsDir, readAsset } from './catalog';
-import { icons, publicTypeExports, rootRuntimeExports, styles } from './config';
+import type { WeightDefinition } from '../src/core/types';
+import { assetPath, readAsset } from './catalog';
+import { coreAssetsDir } from './core/assets';
+import { reservedNameExports } from './core/exports';
+import { weights } from './core/weights';
+import { icons } from './icons';
 import { parseSvg } from './svg';
-import type { IconDefinition } from './types';
+import type { IconDefinition, ReadSvg } from './types';
+import { listFiles } from './utils/fs';
+import { kebabToPascal } from './utils/string';
 
-const reservedExportNames = [
-  'default',
-  'index',
-  ...rootRuntimeExports.map((name) => name.toLowerCase()),
-  ...publicTypeExports.map((name) => name.toLowerCase()),
-];
+const DUOTONE_OPACITY = 0.2;
 
-export function validate(entries: readonly IconEntry[], assets: readonly string[]): IconDefinition[][] {
+const upstreamSingleLayerDuotoneNames = new Set(['cell-signal-none', 'wifi-none']);
+
+function assertWeightLayerContract(icon: IconEntry, weight: IconStyle, parsed: WeightDefinition, path: string) {
+  if (weight !== IconStyle.DUOTONE) {
+    if (typeof parsed !== 'string') {
+      for (const item of parsed) {
+        if (typeof item !== 'string') {
+          throw new Error(`${path}: opacity is forbidden in ${weight} weight`);
+        }
+      }
+    }
+
+    return;
+  }
+
+  if (typeof parsed === 'string' && upstreamSingleLayerDuotoneNames.has(icon.name)) {
+    return;
+  }
+
+  const validDuotone =
+    Array.isArray(parsed) &&
+    parsed.length === 2 &&
+    Array.isArray(parsed[0]) &&
+    parsed[0][1] === DUOTONE_OPACITY &&
+    typeof parsed[1] === 'string';
+
+  if (!validDuotone) {
+    throw new Error(`${path}: duotone weight must contain [d, 0.2] followed by an opaque foreground path`);
+  }
+}
+
+export function validate(
+  entries: readonly IconEntry[],
+  assets: readonly string[],
+  readSvg: ReadSvg = (icon, weight) => readAsset(icon, weight),
+): IconDefinition[][] {
   const files = new Set(assets);
-  const names = new Set<string>(reservedExportNames);
+  const names = new Set<string>(reservedNameExports);
 
   const definitions = entries.map((icon) => {
-    for (const name of [icon.pascal_name, icon.alias?.pascal_name]) {
-      if (name === undefined) {
-        continue;
-      }
+    const pairs: [kebab: string, pascal: string][] = [
+      [icon.name, icon.pascal_name],
+      ...(icon.alias ? ([[icon.alias.name, icon.alias.pascal_name]] as [string, string][]) : []),
+    ];
 
-      const bare = name.toLowerCase();
+    for (const [kebab, pascal] of pairs) {
+      const expectedPascal = kebabToPascal(kebab);
+      const bare = pascal.toLowerCase();
       const suffixed = `${bare}icon`;
 
-      if (!/^[A-Z][a-zA-Z0-9]*$/.test(name) || names.has(bare) || names.has(suffixed)) {
-        throw new Error(`Invalid or duplicate icon name: ${name}`);
+      if (
+        !/^[A-Z][a-zA-Z0-9]*$/.test(pascal) ||
+        !expectedPascal ||
+        expectedPascal !== pascal ||
+        names.has(bare) ||
+        names.has(suffixed)
+      ) {
+        throw new Error(`Invalid or duplicate icon name: ${pascal} (${kebab})`);
       }
 
       names.add(bare);
       names.add(suffixed);
     }
 
-    return styles.map((weight) => {
+    return weights.map((weight) => {
       const path = assetPath(icon, weight);
 
       if (!files.delete(path)) {
         throw new Error(`Missing or duplicate SVG: ${path}`);
       }
 
-      const svg = readAsset(icon, weight);
+      const svg = readSvg(icon, weight, path);
       const parsed = parseSvg(svg, path);
+      assertWeightLayerContract(icon, weight, parsed, path);
 
       return { weight, svg, parsed, literal: JSON.stringify(parsed) };
     });
@@ -56,12 +101,10 @@ export function validate(entries: readonly IconEntry[], assets: readonly string[
 }
 
 export function collectDefinitions(): IconDefinition[][] {
-  const assets = readdirSync(coreAssetsDir, {
-    recursive: true,
-    encoding: 'utf8',
-  })
-    .filter((path) => /\.svg$/i.test(path))
-    .map((path) => `${coreAssetsDir}/${path.replace(/\\/g, '/')}`);
+  const assets = listFiles(coreAssetsDir, {
+    filter: (path) => /\.svg$/i.test(path),
+    withRoot: true,
+  });
 
   return validate(icons, assets);
 }

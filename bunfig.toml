@@ -32,7 +32,7 @@ typeAware = true
 ignorePatterns = ["dist/**", "example/**"]
 
 [lint.rules]
-# Complexity (p2g biome.json)
+# Complexity
 "no-extra-boolean-cast" = "error"
 "no-regex-spaces" = "error"
 "no-unneeded-ternary" = "error"
@@ -45,7 +45,7 @@ ignorePatterns = ["dist/**", "example/**"]
 "typescript/no-useless-constructor" = "error"
 "typescript/no-wrapper-object-types" = "error"
 
-# Correctness (p2g biome.json)
+# Correctness
 "constructor-super" = "error"
 "for-direction" = "error"
 "no-case-declarations" = "error"
@@ -75,7 +75,7 @@ ignorePatterns = ["dist/**", "example/**"]
 "use-isnan" = "error"
 "valid-typeof" = "error"
 
-# Suspicious (p2g biome.json)
+# Suspicious
 "eqeqeq" = ["error", "smart"]
 "getter-return" = "error"
 "no-async-promise-executor" = "error"
@@ -105,7 +105,7 @@ ignorePatterns = ["dist/**", "example/**"]
 "no-with" = "error"
 "typescript/no-explicit-any" = "error"
 
-# Style, performance & repository invariants (p2g biome.json)
+# Style, performance & repository invariants
 "bun/no-restricted-text" = [
   "error",
   { patterns = [{ pattern = "\\u2014", message = "Use ASCII hyphen (-) instead of em dash (U+2014)." }] },
@@ -208,6 +208,9 @@ rules = { "no-restricted-imports" = [
     "../src/context/*",
     "../src/web/*",
     "../src/native/*",
+    "../../src/context/*",
+    "../../src/web/*",
+    "../../src/native/*",
     "#renderer",
     "#platform-types",
     "react",

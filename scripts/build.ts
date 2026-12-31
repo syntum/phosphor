@@ -5,8 +5,11 @@ import { IconStyle } from '@phosphor-icons/core';
 import type { IconEntry } from '@phosphor-icons/core';
 
 import { aliasProxy, barrel, component, definitionsModule, prepare } from './catalog';
-import { icons, internalCoreTypeExports, publicCoreTypeExports, publicPlatformTypeExports, styles } from './config';
+import { coreTypeExports, publicPlatformTypeExports } from './core/exports';
+import { weights } from './core/weights';
+import { icons } from './icons';
 import type { IconDefinition } from './types';
+import { toPosixPath } from './utils/fs';
 import { collectDefinitions } from './validate';
 
 const CJS_HEADER = '"use strict";\nObject.defineProperty(exports, "__esModule", { value: true });\n';
@@ -33,7 +36,7 @@ async function compileLibTypes() {
 
   for (const output of declarations) {
     const raw = await output.text();
-    const relPath = output.path.replace(/\\/g, '/');
+    const relPath = toPosixPath(output.path);
     const contents =
       relPath === 'index.d.ts' || relPath.startsWith('context/')
         ? raw
@@ -81,7 +84,7 @@ async function compileLib(format: 'esm' | 'cjs') {
         name: 'preserve-relative-imports',
         setup(build) {
           build.onResolve({ filter: /^\.\/web\/IconBase\.js$/ }, ({ importer }) => ({
-            path: importer.replace(/\\/g, '/').endsWith('/src/index.ts') ? './IconBase.js' : './web/IconBase.js',
+            path: toPosixPath(importer).endsWith('/src/index.ts') ? './IconBase.js' : './web/IconBase.js',
             external: true,
           }));
           build.onResolve({ filter: /^\./ }, ({ path }) => ({
@@ -144,7 +147,7 @@ export default ${name}Icon;
 }
 
 function writeBarrels() {
-  for (const weight of [undefined, ...styles]) {
+  for (const weight of [undefined, ...weights]) {
     const path = weight ? `${weight}/index` : 'index';
     const types = barrel(weight);
 
@@ -186,7 +189,7 @@ function writePlatformEntries(format: 'esm' | 'cjs') {
   const requireEntry = (target: string) => `"use strict";\nmodule.exports = require("${target}");\n`;
   const runtime = esm ? reexport : requireEntry;
 
-  const coreTypes = [...publicCoreTypeExports, ...internalCoreTypeExports].sort().join(', ');
+  const coreTypes = coreTypeExports.join(', ');
   const platformTypes = publicPlatformTypeExports.join(', ');
 
   mkdirSync(`${outdir}/ssr`, { recursive: true });

@@ -1,17 +1,14 @@
 import { mkdirSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, posix, resolve } from 'node:path';
 import { IconStyle } from '@phosphor-icons/core';
 import type { IconEntry } from '@phosphor-icons/core';
 
-import { directories, icons, publicTypeExports, rootRuntimeExports, styles, weightRuntimeExports } from './config';
+import { coreAssetsDir } from './core/assets';
+import { publicTypeExports, rootRuntimeExports, weightRuntimeExports } from './core/exports';
+import { weights } from './core/weights';
+import { icons } from './icons';
 import type { IconDefinition } from './types';
 
-const require = createRequire(import.meta.url);
-
-const coreRoot = resolve(dirname(require.resolve('@phosphor-icons/core')), '..').replace(/\\/g, '/');
-
-export const coreAssetsDir = posix.join(coreRoot, 'assets');
+const directories = ['defs', 'icons', ...weights];
 
 export function prepare(root: string) {
   for (const dir of directories) {
@@ -131,9 +128,12 @@ export function definitionsModule(definitions: readonly IconDefinition[], format
         : `export ${keyword} ${weight} = ${expression};\n`;
     })
     .join('');
-  const weights = `{ ${styles.join(', ')} }`;
+  const weightExports = `{ ${weights.join(', ')} }`;
 
-  return declarations + (format === 'cjs' ? `exports.weights = ${weights};\n` : `export const weights = ${weights};\n`);
+  return (
+    declarations +
+    (format === 'cjs' ? `exports.weights = ${weightExports};\n` : `export const weights = ${weightExports};\n`)
+  );
 }
 
 export function aliasProxy(name: string, alias: string, format: 'esm' | 'cjs' = 'esm') {

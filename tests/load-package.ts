@@ -20,7 +20,7 @@ const { createContext, useContext } = React;
 const require = createRequire(import.meta.url);
 const { name } = require('../package.json') as PackageName;
 const [mode, data] = process.argv.slice(2);
-const { aliases, styles } = JSON.parse(data) as LoaderPayload;
+const { aliases, weights } = JSON.parse(data) as LoaderPayload;
 const server = mode === 'react-server';
 const host = mode === 'react-native' ? 'Svg' : 'svg';
 const renderer = server ? null : await import('test-renderer');
@@ -216,7 +216,7 @@ for (const [dir, load] of loaders) {
     }
   }
 
-  for (const weight of styles) {
+  for (const weight of weights) {
     const fixed = await load(`${name}/${weight}/House`);
     assert.equal(fixed.HouseIcon.displayName, `House${weight[0].toUpperCase()}${weight.slice(1)}Icon`);
     assert.notEqual(fixed.HouseIcon, all.HouseIcon);

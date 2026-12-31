@@ -1,45 +1,31 @@
 import { describe, expect, it } from 'bun:test';
 import { execFileSync } from 'node:child_process';
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
-import { IconStyle } from '@phosphor-icons/core';
+import { icons as coreIcons, IconStyle } from '@phosphor-icons/core';
 
-import { assetPath, coreAssetsDir } from '../scripts/catalog';
-import { icons, publicTypeExports, rootRuntimeExports, styles } from '../scripts/config';
-
-type PackageManifest = {
-  name: string;
-  type?: string;
-  exports: Record<string, unknown>;
-  compilerOptions?: Record<string, unknown>;
-  peerDependencies: Record<string, string>;
-  packageManager?: string;
-};
-
-type LazyBarrelMetrics = {
-  beforeIcons: number;
-  beforeDefs: number;
-  exportCount: number;
-  afterIcons: number;
-  afterDefs: number;
-  displayName: string;
-};
+import { assetPath } from '../scripts/catalog';
+import { coreAssetsDir } from '../scripts/core/assets';
+import { publicTypeExports, rootRuntimeExports } from '../scripts/core/exports';
+import { weights } from '../scripts/core/weights';
+import { icons } from '../scripts/icons';
+import { listFiles, toPosixPath } from '../scripts/utils/fs';
+import type { LazyBarrelMetrics, PackageManifest } from './types';
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as PackageManifest;
 const require = createRequire(import.meta.url);
-const aliases = icons.flatMap(({ pascal_name, alias }) => (alias ? [[pascal_name, alias.pascal_name]] : []));
+const aliases = icons.flatMap((icon) => (icon.alias ? ([[icon.pascal_name, icon.alias.pascal_name]] as const) : []));
+
+it('exposes the complete @phosphor-icons/core catalog in lexicographical order', () => {
+  expect(coreIcons.length).toBeGreaterThan(0);
+  expect(icons).toHaveLength(coreIcons.length);
+
+  for (let index = 1; index < icons.length; index += 1) {
+    expect(icons[index - 1].name < icons[index].name).toBe(true);
+  }
+});
 
 it('keeps generated icon modules out of src', () => {
   expect(readdirSync('src').sort()).toEqual(['context', 'core', 'index.ts', 'native', 'utils', 'web']);
@@ -53,13 +39,13 @@ it.each([
   ['native', ['native', 'core', 'context', 'utils', 'react', 'react-native-svg']],
 ] satisfies [string, string[]][])('enforces the import boundaries of src/%s', (layer, allowed) => {
   const root = join('src', layer);
-  const files = readdirSync(root, { recursive: true, encoding: 'utf8' });
+  const files = listFiles(root, { filter: (name) => /\.tsx?$/.test(name) });
   // Check source so type-only dependencies and re-exports are included.
   const imports = /\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\(\s*)["']([^"']+)["']/g;
 
-  for (const file of files.filter((name) => /\.tsx?$/.test(name))) {
+  for (const file of files) {
     const source = readFileSync(join(root, file), 'utf8');
-    const path = posix.join(layer, file.replace(/\\/g, '/'));
+    const path = posix.join(layer, file);
 
     for (const [, specifier] of source.matchAll(imports)) {
       const resolved = specifier.startsWith('.') ? posix.join(posix.dirname(path), specifier) : specifier;
@@ -80,7 +66,7 @@ describe.each(['bun', 'node'])('%s loader', (runtime) => {
         args.push(runtime === 'bun' ? '--preload' : '--import', './tests/register-rnsvg-mock.ts');
       }
 
-      execFileSync(runtime, [...args, 'tests/load-package.ts', mode, JSON.stringify({ aliases, styles })], {
+      execFileSync(runtime, [...args, 'tests/load-package.ts', mode, JSON.stringify({ aliases, weights })], {
         stdio: 'pipe',
       });
     },
@@ -317,15 +303,12 @@ it.each(['esm', 'cjs'])(
   'avoids static React namespace access to unavailable react-server exports in %s/lib',
   (format) => {
     const root = `dist/${format}/lib`;
-    const files = readdirSync(root, { recursive: true, encoding: 'utf8' });
     const namespaces =
       /(?:import\s+\*\s+as\s+(\w+)\s+from\s+["']react["']|(\w+)\s*=\s*(?:__toESM\()?require\(["']react["']\))/g;
-    const sources = files
-      .filter((path) => path.endsWith('.js'))
-      .map((file) => ({
-        file,
-        source: readFileSync(join(root, file), 'utf8'),
-      }));
+    const sources = listFiles(root, { filter: (path) => path.endsWith('.js') }).map((file) => ({
+      file,
+      source: readFileSync(join(root, file), 'utf8'),
+    }));
     const names = new Set<string>();
 
     for (const { source } of sources) {
@@ -344,10 +327,7 @@ it.each(['esm', 'cjs'])(
 );
 
 it.each(['esm', 'cjs'])('ships only runtime JS and declarations in %s/lib', (format) => {
-  const root = `dist/${format}/lib`;
-  const files = readdirSync(root, { recursive: true, encoding: 'utf8' })
-    .filter((file) => statSync(join(root, file)).isFile())
-    .map((file) => file.replace(/\\/g, '/'));
+  const files = listFiles(`dist/${format}/lib`);
   const compiled = [
     'index',
     'context/config',
@@ -403,7 +383,7 @@ it.each(['esm', 'cjs'])(
   },
 );
 
-it('keeps src/index.ts exports synchronized with scripts/config.ts', () => {
+it('keeps src/index.ts exports synchronized with scripts/core/exports.ts', () => {
   const indexDts = readFileSync('dist/esm/lib/index.d.ts', 'utf8');
   const valueMatches = [...indexDts.matchAll(/^export\s+\{([^}]+)\}/gm)].flatMap(([, list]) =>
     list
@@ -419,7 +399,7 @@ it('keeps src/index.ts exports synchronized with scripts/config.ts', () => {
   );
 
   expect(valueMatches.sort()).toEqual([...rootRuntimeExports].sort());
-  expect(typeMatches.sort()).toEqual([...publicTypeExports].sort());
+  expect(typeMatches.sort()).toEqual(publicTypeExports);
 });
 
 it('deduplicates identical path literals across weights in defs modules', () => {
@@ -431,7 +411,7 @@ it('deduplicates identical path literals across weights in defs modules', () => 
 });
 
 it('publishes a theme-safe regular preview only for multi-weight ESM icons', () => {
-  const house = icons.find((i) => i.name === 'house')!;
+  const house = icons.find((icon) => icon.name === 'house')!;
   const types = readFileSync('dist/esm/icons/House.d.ts', 'utf8');
   const expectedSvg = readFileSync(assetPath(house, IconStyle.REGULAR), 'utf8')
     .trim()
@@ -445,16 +425,15 @@ it('publishes a theme-safe regular preview only for multi-weight ESM icons', () 
   expect(expectedSvg).toContain('fill="#888"');
   expect(types).toContain(`@preview ![House](data:image/svg+xml;base64,${encoded})`);
   expect(types.split('base64,')).toHaveLength(2);
+  expect(readFileSync('dist/cjs/icons/House.d.ts', 'utf8')).not.toContain('base64,');
 
-  for (const weight of styles) {
+  for (const weight of weights) {
     for (const format of ['esm', 'cjs']) {
       const single = readFileSync(`dist/${format}/${weight}/House.d.ts`, 'utf8');
       expect(single).not.toContain('base64,');
       expect(existsSync(`dist/${format}/defs/${weight}`)).toBe(false);
     }
   }
-
-  expect(readFileSync('dist/cjs/icons/House.d.ts', 'utf8')).not.toContain('base64,');
 });
 
 it('loads CommonJS barrels lazily without eager icon or definition requires', () => {
@@ -489,12 +468,10 @@ it('loads CommonJS barrels lazily without eager icon or definition requires', ()
 
 it('resolves CommonJS exports cleanly with zero untranspiled ESM syntax in dist/cjs', () => {
   for (const suffix of ['', '/ssr', '/lib', '/icons/House', '/regular', '/regular/House', '/duotone/Sparkle']) {
-    expect(require.resolve(`${pkg.name}${suffix}`).replace(/\\/g, '/')).toContain('/dist/cjs/');
+    expect(toPosixPath(require.resolve(`${pkg.name}${suffix}`))).toContain('/dist/cjs/');
   }
 
-  const cjsFiles = readdirSync('dist/cjs', { recursive: true, encoding: 'utf8' }).filter((file) =>
-    file.endsWith('.js'),
-  );
+  const cjsFiles = listFiles('dist/cjs', { filter: (file) => file.endsWith('.js') });
   const esmStatement = /^\s*(?:import|export)\s/m;
 
   for (const file of cjsFiles) {
@@ -525,7 +502,7 @@ it('keeps the module formats and declaration paths aligned for all exports', () 
       './ssr',
       './icons/*',
       './package.json',
-      ...styles.flatMap((weight) => [`./${weight}`, `./${weight}/*`]),
+      ...weights.flatMap((weight) => [`./${weight}`, `./${weight}/*`]),
     ].sort(),
   );
 
